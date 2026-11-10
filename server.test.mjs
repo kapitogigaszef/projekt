@@ -245,6 +245,239 @@ test("JSONBin loads current state and writes admin changes to the provided bin",
   const cookie = setup.headers.get("set-cookie").split(";")[0];
   const addPlayer = await jsonRequest(`${baseUrl}/api/admin/players`, { name: "CloudSecond" }, { method: "POST", headers: { Cookie: cookie } });
   assert.equal(addPlayer.status, 201);
-  assert.equal(requests.filter(request => request.method === "PUT").length, 3);
+  assert.equal(requests.filter(request => request.method === "PUT").length, 4);
   assert.equal(remoteState.players.includes("CloudSecond"), true);
+  assert.deepEqual(remoteState.tournaments, []);
+});
+
+test("groups tournament, team rosters, match stats and playoff persistence", async t => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "fragline-tournament-test-"));
+  const dataFile = path.join(directory, "league.json");
+  let server = await createAppServer({ dataFile, jsonBinMasterKey: "" });
+  const listen = async () => {
+    server.listen(0, "127.0.0.1");
+    await new Promise(resolve => server.once("listening", resolve));
+    return `http://127.0.0.1:${server.address().port}`;
+  };
+  let baseUrl = await listen();
+  t.after(async () => {
+    if (server?.listening) await new Promise(resolve => server.close(resolve));
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  const unauthorized = await jsonRequest(`${baseUrl}/api/admin/tournaments`, {
+    name: "Open Clash", date: "2026-11-10", teamCount: 8, format: "groups_playoffs"
+  }, { method: "POST" });
+  assert.equal(unauthorized.status, 401);
+
+  const setup = await jsonRequest(`${baseUrl}/api/setup`, { username: "touradmin", password: "tourpass123" }, { method: "POST" });
+  const cookie = setup.headers.get("set-cookie").split(";")[0];
+  const initialState = await (await fetch(`${baseUrl}/api/state`)).json();
+  const playerNames = [...initialState.players];
+  for (let index = 11; index <= 40; index++) {
+    const name = `GroupPlayer${index}`;
+    const response = await jsonRequest(`${baseUrl}/api/admin/players`, { name }, { method: "POST", headers: { Cookie: cookie } });
+    assert.equal(response.status, 201);
+    playerNames.push(name);
+  }
+  const create = await jsonRequest(`${baseUrl}/api/admin/tournaments`, {
+    name: "Open Clash", date: "2026-11-10", teamCount: 8, format: "groups_playoffs"
+  }, { method: "POST", headers: { Cookie: cookie } });
+  assert.equal(create.status, 201);
+  const createdTournament = (await create.json()).tournament;
+  const tournamentId = createdTournament.id;
+  assert.equal(createdTournament.teamCount, 8);
+  assert.equal("map" in createdTournament, false);
+
+  const tournamentPlayerName = "CupGuest";
+  const addTournamentPlayer = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournamentId}/players`, {
+    name: tournamentPlayerName
+  }, { method: "POST", headers: { Cookie: cookie } });
+  assert.equal(addTournamentPlayer.status, 201);
+  const addTournamentPlayerToLeague = await jsonRequest(`${baseUrl}/api/admin/players`, {
+    name: tournamentPlayerName
+  }, { method: "POST", headers: { Cookie: cookie } });
+  assert.equal(addTournamentPlayerToLeague.status, 409);
+  const stateWithTournamentPlayer = await (await fetch(`${baseUrl}/api/state`)).json();
+  assert.equal(stateWithTournamentPlayer.players.includes(tournamentPlayerName), false);
+  assert.equal(stateWithTournamentPlayer.tournaments[0].tournamentPlayers.includes(tournamentPlayerName), true);
+
+  const teamNames = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel"];
+  for (let index = 0; index < teamNames.length; index++) {
+    const name = teamNames[index];
+    const roster = index === 0
+      ? [tournamentPlayerName, ...playerNames.slice(1, 5)]
+      : playerNames.slice(index * 5, index * 5 + 5);
+    const addTeam = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournamentId}/teams`, { name, players: roster }, {
+      method: "POST", headers: { Cookie: cookie }
+    });
+    assert.equal(addTeam.status, 201);
+  }
+  const updateRoster = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournamentId}/teams/0`, {
+    players: [tournamentPlayerName, ...playerNames.slice(1, 5)]
+  }, { method: "PUT", headers: { Cookie: cookie } });
+  assert.equal(updateRoster.status, 200);
+  const duplicateRoster = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournamentId}/teams/0`, {
+    players: playerNames.slice(5, 10)
+  }, { method: "PUT", headers: { Cookie: cookie } });
+  assert.equal(duplicateRoster.status, 400);
+
+  const start = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournamentId}/start`, {}, {
+    method: "POST", headers: { Cookie: cookie }
+  });
+  assert.equal(start.status, 200);
+  const started = (await start.json()).tournament;
+  assert.equal(started.status, "in_progress");
+  assert.deepEqual(started.groups.map(group => group.teams.length), [4, 4]);
+  assert.deepEqual(started.groups.map(group => group.matches.length), [6, 6]);
+  assert.equal(started.rounds.length, 0);
+
+  const statsForMatch = (teamA, teamB) => Object.fromEntries(
+    [...teamA.players, ...teamB.players].map((name, index) => [name, [10 + index, 5 + index % 4, 2, 75.5, 35]])
+  );
+  const recordResult = (url, teamAName, teamBName, scoreA = 13, scoreB = 8, map = "Mirage") => {
+    const teamA = started.teams.find(team => team.name === teamAName);
+    const teamB = started.teams.find(team => team.name === teamBName);
+    return jsonRequest(url, { map, scoreA, scoreB, stats: statsForMatch(teamA, teamB) }, {
+      method: "PUT", headers: { Cookie: cookie }
+    });
+  };
+
+  const missingStats = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournamentId}/groups/0/matches/0`, {
+    map: "Mirage", scoreA: 13, scoreB: 8, stats: {}
+  }, { method: "PUT", headers: { Cookie: cookie } });
+  assert.equal(missingStats.status, 400);
+  for (let groupIndex = 0; groupIndex < started.groups.length; groupIndex++) {
+    for (let matchIndex = 0; matchIndex < started.groups[groupIndex].matches.length; matchIndex++) {
+      const match = started.groups[groupIndex].matches[matchIndex];
+      const result = await recordResult(
+        `${baseUrl}/api/admin/tournaments/${tournamentId}/groups/${groupIndex}/matches/${matchIndex}`,
+        match.teamA, match.teamB, 13, 8, matchIndex % 2 ? "Nuke" : "Mirage"
+      );
+      assert.equal(result.status, 200);
+    }
+  }
+  const groupResults = await (await fetch(`${baseUrl}/api/state`, { headers: { Cookie: cookie } })).json();
+  assert.equal(groupResults.matches.length, initialState.matches.length);
+  const playoffTournament = groupResults.tournaments.find(tournament => tournament.id === tournamentId);
+  assert.equal(playoffTournament.status, "in_progress");
+  assert.equal(playoffTournament.groups[0].matches[0].map, "Mirage");
+  assert.equal(playoffTournament.groups[0].matches[1].map, "Nuke");
+  assert.deepEqual(playoffTournament.rounds[0].map(match => [match.teamA, match.teamB]), [["Alpha", "Delta"], ["Bravo", "Charlie"]]);
+
+  const editedGroupMatch = await recordResult(
+    `${baseUrl}/api/admin/tournaments/${tournamentId}/groups/0/matches/0`, "Alpha", "Charlie", 12, 8, "Anubis"
+  );
+  assert.equal(editedGroupMatch.status, 200);
+  assert.equal((await editedGroupMatch.json()).tournament.groups[0].matches[0].map, "Anubis");
+
+  const invalidBo3Semifinal = await recordResult(`${baseUrl}/api/admin/tournaments/${tournamentId}/matches/0/0`, "Alpha", "Delta", 1, 0, "Mirage");
+  assert.equal(invalidBo3Semifinal.status, 400);
+  const semifinal = await recordResult(`${baseUrl}/api/admin/tournaments/${tournamentId}/matches/0/0`, "Alpha", "Delta", 2, 0, "Mirage");
+  assert.equal(semifinal.status, 200);
+  const afterFirstSemifinal = (await semifinal.json()).tournament;
+  assert.equal(afterFirstSemifinal.rounds[1][0].teamA, "Alpha");
+  assert.equal(afterFirstSemifinal.rounds[1][0].winner, null);
+  assert.equal(afterFirstSemifinal.status, "in_progress");
+  const secondSemifinal = await recordResult(`${baseUrl}/api/admin/tournaments/${tournamentId}/matches/0/1`, "Bravo", "Charlie", 2, 1, "Train");
+  assert.equal(secondSemifinal.status, 200);
+  const final = await recordResult(`${baseUrl}/api/admin/tournaments/${tournamentId}/matches/1/0`, "Alpha", "Bravo", 2, 1, "Inferno");
+  assert.equal(final.status, 200);
+  assert.equal((await final.json()).tournament.status, "completed");
+  const editedSemifinal = await recordResult(`${baseUrl}/api/admin/tournaments/${tournamentId}/matches/0/0`, "Alpha", "Delta", 0, 2, "Train");
+  assert.equal(editedSemifinal.status, 200);
+  const reopenedBracket = (await editedSemifinal.json()).tournament;
+  assert.equal(reopenedBracket.rounds[1][0].teamA, "Delta");
+  assert.equal(reopenedBracket.rounds[1][0].teamB, "Bravo");
+  assert.equal(reopenedBracket.rounds[1][0].scoreA, null);
+  assert.equal(reopenedBracket.rounds[1][0].winner, null);
+  assert.equal(reopenedBracket.status, "in_progress");
+  const replayedFinal = await recordResult(`${baseUrl}/api/admin/tournaments/${tournamentId}/matches/1/0`, "Delta", "Bravo", 2, 0, "Inferno");
+  assert.equal(replayedFinal.status, 200);
+  assert.equal((await replayedFinal.json()).tournament.status, "completed");
+
+  const knockoutCreate = await jsonRequest(`${baseUrl}/api/admin/tournaments`, {
+    name: "Knockout Cup", date: "2026-11-11", teamCount: 4, format: "single_elimination"
+  }, { method: "POST", headers: { Cookie: cookie } });
+  assert.equal(knockoutCreate.status, 201);
+  const knockoutId = (await knockoutCreate.json()).tournament.id;
+  const knockoutTeamNames = ["Aces", "Breach", "Crown", "Drift"];
+  for (let index = 0; index < knockoutTeamNames.length; index++) {
+    const addTeam = await jsonRequest(`${baseUrl}/api/admin/tournaments/${knockoutId}/teams`, {
+      name: knockoutTeamNames[index], players: playerNames.slice(index * 5, index * 5 + 5)
+    }, { method: "POST", headers: { Cookie: cookie } });
+    assert.equal(addTeam.status, 201);
+  }
+  const knockoutStart = await jsonRequest(`${baseUrl}/api/admin/tournaments/${knockoutId}/start`, {}, {
+    method: "POST", headers: { Cookie: cookie }
+  });
+  assert.equal(knockoutStart.status, 200);
+  const knockout = (await knockoutStart.json()).tournament;
+  assert.equal(knockout.status, "in_progress");
+  assert.equal(knockout.rounds[0].length, 2);
+  const recordKnockoutResult = (round, matchIndex, teamAName, teamBName, scoreA = 13, scoreB = 8, map = "Nuke") => {
+    const teamA = knockout.teams.find(team => team.name === teamAName);
+    const teamB = knockout.teams.find(team => team.name === teamBName);
+    return jsonRequest(`${baseUrl}/api/admin/tournaments/${knockoutId}/matches/${round}/${matchIndex}`, {
+      map, scoreA, scoreB, stats: statsForMatch(teamA, teamB)
+    }, { method: "PUT", headers: { Cookie: cookie } });
+  };
+  assert.equal((await recordKnockoutResult(0, 0, "Aces", "Breach")).status, 200);
+  assert.equal((await recordKnockoutResult(0, 1, "Crown", "Drift")).status, 200);
+  const knockoutFinal = await recordKnockoutResult(1, 0, "Aces", "Crown", 7, 13);
+  assert.equal(knockoutFinal.status, 200);
+  assert.equal((await knockoutFinal.json()).tournament.status, "completed");
+
+  await new Promise(resolve => server.close(resolve));
+  server = await createAppServer({ dataFile, jsonBinMasterKey: "" });
+  baseUrl = await listen();
+  const persisted = await (await fetch(`${baseUrl}/api/state`)).json();
+  const persistedGroups = persisted.tournaments.find(tournament => tournament.id === tournamentId);
+  const persistedKnockout = persisted.tournaments.find(tournament => tournament.id === knockoutId);
+  assert.equal(persistedGroups.rounds[1][0].winner, "Charlie");
+  assert.equal(persistedGroups.status, "completed");
+  assert.equal(persistedGroups.groups[0].matches[0].stats[tournamentPlayerName][0], 10);
+  assert.equal(persistedGroups.groups[0].matches[0].stats[tournamentPlayerName][3], 75.5);
+  assert.equal(persistedGroups.groups[0].matches[0].stats[tournamentPlayerName][4], 35);
+  assert.equal(persistedKnockout.rounds[1][0].winner, "Crown");
+});
+
+test("startup repairs a final prematurely awarded from one semifinal", async t => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "fragline-bracket-repair-test-"));
+  const dataFile = path.join(directory, "league.json");
+  const teamNames = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel"];
+  const players = teamNames.flatMap((team, index) => Array.from({ length: 5 }, (_, playerIndex) => `${team}${index}${playerIndex}`));
+  const state = {
+    admin: null, nextMatchId: 1, nextTournamentId: 2, maps: ["Ancient"], players,
+    playerTiers: {}, sigmaPoints: {}, matches: [],
+    tournaments: [{
+      id: 1, name: "Stale Bracket", date: "2026-11-10", format: "groups_playoffs", teamCount: 8,
+      status: "completed", teams: teamNames.map((name, index) => ({ name, players: players.slice(index * 5, index * 5 + 5) })),
+      groups: [
+        { name: "Grupa A", teams: teamNames.slice(0, 4), matches: [] },
+        { name: "Grupa B", teams: teamNames.slice(4), matches: [] }
+      ],
+      rounds: [
+        [
+          { teamA: "Alpha", teamB: "Foxtrot", scoreA: 13, scoreB: 7, winner: "Alpha", stats: {} },
+          { teamA: "Echo", teamB: "Bravo", scoreA: null, scoreB: null, winner: null, stats: {} }
+        ],
+        [{ teamA: "Alpha", teamB: null, scoreA: null, scoreB: null, winner: "Alpha", stats: {}}]
+      ]
+    }]
+  };
+  await writeFile(dataFile, JSON.stringify(state));
+  const server = await createAppServer({ dataFile, jsonBinMasterKey: "" });
+  server.listen(0, "127.0.0.1");
+  await new Promise(resolve => server.once("listening", resolve));
+  t.after(async () => {
+    if (server.listening) await new Promise(resolve => server.close(resolve));
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  const repaired = await (await fetch(`http://127.0.0.1:${server.address().port}/api/state`)).json();
+  assert.equal(repaired.tournaments[0].status, "in_progress");
+  assert.equal(repaired.tournaments[0].rounds[1][0].teamA, "Alpha");
+  assert.equal(repaired.tournaments[0].rounds[1][0].teamB, null);
+  assert.equal(repaired.tournaments[0].rounds[1][0].winner, null);
 });

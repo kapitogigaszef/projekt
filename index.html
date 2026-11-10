@@ -790,21 +790,209 @@
       .sigma-admin-tools { width: 100%; }
       .sigma-player-select { flex: 1; min-width: 0; }
     }
+    .tournament-list { display: grid; gap: 14px; }
+    .tournament-workspace { display: grid; grid-template-columns: 220px minmax(0,1fr); align-items: start; gap: 14px; }
+    .tournament-sidebar { position: sticky; top: 12px; min-width: 0; border: 1px solid var(--line); border-radius: 9px; padding: 10px; background: #151821; }
+    .tournament-sidebar-heading { padding: 7px 8px; color: #8290a5; font-size: 9px; font-weight: 800; letter-spacing: .5px; }
+    .tournament-sidebar-subheading { margin-top: 9px; border-top: 1px solid var(--line); padding-top: 14px; }
+    .tournament-select-list, .tournament-tab-list { display: grid; gap: 4px; }
+    .tournament-select-button, .tournament-tab-button { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; min-height: 37px; border: 1px solid transparent; border-radius: 5px; padding: 6px 8px; background: transparent; color: #b8c2d1; cursor: pointer; text-align: left; }
+    .tournament-select-button strong { overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .tournament-select-button span { flex: 0 0 auto; color: #8693a7; font-size: 8px; }
+    .tournament-select-button.active, .tournament-tab-button.active { border-color: #5e3b24; background: #28221d; color: #ffb33b; }
+    .tournament-tab-button { justify-content: start; font-size: 11px; font-weight: 700; }
+    .tournament-sidebar-create { width: 100%; margin-top: 12px; }
+    .tournament-panel { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); }
+    .tournament-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 15px 17px; border-bottom: 1px solid var(--line); }
+    .tournament-panel-head h2 { margin: 5px 0 0; font-size: 17px; font-weight: 800; }
+    .tournament-panel-content { min-width: 0; }
+    .tournament-section { min-width: 0; }
+    .tournament-section-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 15px 17px; border-bottom: 1px solid var(--line); }
+    .tournament-section-head h3, .tournament-section > h3 { margin: 0; font-size: 13px; font-weight: 800; }
+    .tournament-section-head p { margin: 3px 0 0; color: #91a0b6; font-size: 10px; }
+    .tournament-team-list { display: grid; }
+    .tournament-team-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 58px; border-bottom: 1px solid #252b38; padding: 10px 17px; }
+    .tournament-team-row:last-child { border-bottom: 0; }
+    .tournament-team-row > div { display: grid; gap: 4px; min-width: 0; }
+    .tournament-team-row strong { font-size: 12px; }
+    .tournament-team-row span { overflow-wrap: anywhere; color: #91a0b6; font-size: 10px; }
+    .tournament-player-stats { min-width: 830px; }
+    .tournament-player-stats th { height: 36px; padding: 0 10px; font-size: 9px; }
+    .tournament-player-stats td { height: 43px; padding: 0 10px; font-size: 10px; }
+    .tournament-player-stats td:first-child { color: #ffb33b; }
+    .tournament-player-stats td strong { color: var(--text); }
+    .tournament-overview { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(180px,.65fr); gap: 14px; padding: 17px; }
+    .tournament-overview-main { display: grid; justify-items: start; gap: 8px; }
+    .tournament-overview-main h3, .tournament-overview-main p { margin: 0; }
+    .tournament-overview-main h3 { font-size: 18px; }
+    .tournament-overview-main p, .tournament-overview-main > strong { color: #aab5c6; font-size: 11px; }
+    .tournament-overview-stats { display: grid; align-content: start; gap: 7px; }
+    .tournament-overview-stats div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid #292f3e; padding: 8px 0; }
+    .tournament-overview-stats span { color: #91a0b6; font-size: 10px; }
+    .tournament-overview-stats strong { font-size: 11px; }
+    .tournament-empty { display: grid; justify-items: center; gap: 8px; padding: 48px 18px; text-align: center; }
+    .tournament-empty-mark { color: #ff9f1c; font-size: 30px; }
+    .tournament-empty h2, .tournament-empty p { margin: 0; }
+    .tournament-empty h2 { font-size: 16px; }
+    .tournament-empty p, .tournament-muted { color: #91a0b6; font-size: 12px; }
+    .tournament-card { overflow: hidden; }
+    .tournament-card-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 15px 17px; border-bottom: 1px solid var(--line); }
+    .tournament-card-head h2 { margin: 6px 0 0; font-size: 17px; font-weight: 800; }
+    .tournament-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #91a0b6; font-size: 10px; }
+    .tournament-status { border: 1px solid #55411e; border-radius: 4px; padding: 3px 6px; background: #2c251a; color: #ffb33b; font-size: 9px; font-weight: 800; text-transform: uppercase; }
+    .tournament-status.in_progress { border-color: #23533f; background: #183229; color: #42d49f; }
+    .tournament-status.completed { border-color: #394257; background: #222938; color: #aab8cf; }
+    .tournament-admin-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 6px; }
+    .tournament-start { border-color: #a95716; background: #442a18; color: #ffb33b; }
+    .tournament-start:disabled { opacity: .45; cursor: not-allowed; }
+    .tournament-teams { padding: 12px 17px; border-bottom: 1px solid var(--line); }
+    .tournament-teams-heading { display: flex; align-items: center; gap: 8px; }
+    .tournament-teams-heading h3 { margin: 0; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+    .tournament-teams-heading span { color: #91a0b6; font-size: 10px; }
+    .tournament-teams ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0 0; padding: 0; list-style: none; }
+    .tournament-teams li { border: 1px solid #303747; border-radius: 5px; padding: 5px 8px; background: #12151c; color: #d3dae5; font-size: 10px; font-weight: 700; }
+    .tournament-teams li { display: flex; align-items: center; gap: 8px; }
+    .tournament-teams li div { display: grid; gap: 3px; }
+    .tournament-teams li strong { font-size: 10px; }
+    .tournament-teams li span { max-width: 430px; overflow: hidden; color: #91a0b6; font-size: 9px; font-weight: 400; text-overflow: ellipsis; }
+    .tournament-roster-edit { border: 1px solid #68421b; border-radius: 4px; padding: 5px 7px; background: #2c2419; color: #ffb33b; cursor: pointer; font-size: 9px; font-weight: 800; }
+    .tournament-roster-modal { width: min(820px,100%); max-height: min(900px,calc(100vh - 28px)); }
+    .tournament-roster-editor { display: grid; grid-template-columns: minmax(210px,.8fr) minmax(0,1.2fr); grid-template-areas: "head head" "slots search" "slots players" "slots add"; gap: 10px 14px; }
+    .tournament-roster-editor > header { grid-area: head; display: flex; justify-content: space-between; align-items: center; color: #dce2ec; font-size: 11px; }
+    .tournament-roster-count { color: #ffb33b; font-variant-numeric: tabular-nums; }
+    .tournament-roster-slots { grid-area: slots; display: grid; grid-template-columns: 1fr; align-content: start; gap: 6px; }
+    .tournament-roster-slot { display: grid; gap: 4px; min-width: 0; min-height: 48px; border: 1px dashed #3b4352; border-radius: 5px; padding: 6px; color: #7f8ca0; }
+    .tournament-roster-slot > span { font-size: 8px; }
+    .tournament-roster-slot strong { overflow-wrap: anywhere; color: #97a4b8; font-size: 9px; }
+    .tournament-roster-slot.filled { border-style: solid; border-color: #745021; background: #292319; }
+    .tournament-roster-slot.filled strong { color: #ffbd55; }
+    .tournament-player-search-field { grid-area: search; }
+    .tournament-player-search { width: 100%; }
+    .tournament-only-player-add { grid-area: add; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 8px; border-top: 1px solid var(--line); padding-top: 9px; }
+    .tournament-only-player-add .admin-field { font-size: 9px; }
+    .tournament-only-player-add .admin-field > span { color: #ffb33b; }
+    .tournament-only-player-add input { min-height: 34px; }
+    .tournament-only-player-add button { min-height: 34px; }
+    .tournament-player-list { grid-area: players; display: grid; gap: 4px; max-height: min(460px,55vh); overflow-y: auto; border: 1px solid #333b4b; border-radius: 6px; padding: 6px; background: #10131a; }
+    .tournament-player-option { display: grid; grid-template-columns: 18px minmax(0,1fr) auto; align-items: center; gap: 9px; min-width: 0; min-height: 36px; border: 1px solid transparent; border-radius: 4px; padding: 5px 8px; background: #171b25; color: #d3dae5; cursor: pointer; font-size: 11px; }
+    .tournament-player-option.selected { border-color: #79501f; background: #292319; color: #ffbd55; }
+    .tournament-player-option:has(input:disabled) { opacity: .48; cursor: not-allowed; }
+    .tournament-player-option input { width: 16px; height: 16px; min-height: 16px; margin: 0; border: 0; padding: 0; accent-color: #ff7800; }
+    .tournament-player-option span { overflow-wrap: anywhere; }
+    .tournament-player-option small { color: #8492a6; font-size: 9px; }
+    .tournament-roster-empty { margin: 0; padding: 10px; color: #91a0b6; font-size: 11px; }
+    .tournament-muted { margin: 8px 0 0; }
+    .tournament-groups { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding: 14px; }
+    .tournament-group { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #141720; }
+    .tournament-group-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
+    .tournament-group-heading h3 { margin: 0; color: #ffb33b; font-size: 12px; font-weight: 800; text-transform: uppercase; }
+    .tournament-group-heading span { color: #91a0b6; font-size: 9px; text-align: right; }
+    .tournament-standings { min-width: 350px; }
+    .tournament-standings th { height: 31px; padding: 0 8px; font-size: 8px; }
+    .tournament-standings td { height: 34px; padding: 0 8px; font-size: 10px; }
+    .tournament-standings td:first-child { color: #ffb33b; }
+    .tournament-standings tbody tr:nth-child(-n+2) td:first-child { color: #43d5a0; }
+    .tournament-group .tournament-round-matches { padding: 9px; }
+    .tournament-match-details { margin-top: 7px; border-top: 1px solid #252b38; padding-top: 7px; }
+    .tournament-match-details summary { color: #ffb33b; cursor: pointer; font-size: 9px; font-weight: 800; }
+    .tournament-open-result { width: 100%; min-height: 31px; margin-top: 8px; border: 1px solid #76501d; border-radius: 5px; background: #2b2419; color: #ffc15b; cursor: pointer; font-size: 10px; font-weight: 800; }
+    .tournament-open-result:hover { border-color: #b87927; background: #382b1b; }
+    .tournament-view-stats { width: 100%; min-height: 29px; margin-top: 6px; border: 1px solid #343b49; border-radius: 5px; background: #1a1e28; color: #b9c5d7; cursor: pointer; font-size: 9px; font-weight: 800; }
+    .tournament-view-stats:hover { border-color: #76501d; color: #ffbd55; }
+    .tournament-scoreboard-name { margin: 5px 0 0; color: #91a0b6; font-size: 10px; }
+    .tournament-result-modal { max-height: calc(100vh - 36px); }
+    .tournament-result-modal .admin-form { gap: 15px; }
+    .tournament-result-modal .admin-modal-head h2 { font-size: 19px; }
+    .tournament-result-kicker { margin: 0 0 4px !important; color: #ffb33b !important; font-size: 9px !important; font-weight: 800; letter-spacing: .5px; }
+    .tournament-result-modal .admin-modal-head h2 span { padding: 0 5px; color: #8492a6; font-size: 12px; }
+    .tournament-result-controls { display: grid; grid-template-columns: minmax(190px,.75fr) minmax(300px,1.25fr); align-items: end; gap: 14px; }
+    .tournament-result-controls .tournament-map-field { margin: 0; }
+    .tournament-result-controls .tournament-score-inputs { margin: 0; }
+    .bo3-map-list { display: grid; gap: 10px; }
+    .bo3-map-row { display: grid; grid-template-columns: minmax(180px,1fr) minmax(220px,1.5fr); align-items: end; gap: 10px; border: 1px solid #2f3948; border-radius: 8px; padding: 10px; background: rgba(12,16,23,.42); }
+    .bo3-map-row .tournament-map-field { margin: 0; }
+    .bo3-score-inputs { margin: 0; }
+    .tournament-entry-teams { display: grid; gap: 12px; }
+    .tournament-entry-team { min-width: 0; overflow: hidden; border: 1px solid #303747; border-radius: 7px; background: #12151c; }
+    .tournament-entry-team > header { display: flex; align-items: baseline; gap: 9px; border-bottom: 1px solid #303747; padding: 9px 12px; }
+    .tournament-entry-team > header span { color: #ffb33b; font-size: 9px; font-weight: 800; }
+    .tournament-entry-team > header h3 { margin: 0; color: #e4e9f1; font-size: 12px; }
+    .tournament-entry-table { overflow-x: auto; padding: 0 10px 6px; }
+    .tournament-entry-row { display: grid; grid-template-columns: minmax(125px,1.4fr) repeat(5,minmax(76px,.65fr)); align-items: center; gap: 8px; min-width: 690px; min-height: 43px; border-top: 1px solid #252b38; padding: 5px 3px; }
+    .tournament-entry-head { min-height: 32px; border-top: 0; }
+    .tournament-entry-row > strong { overflow: hidden; color: #dce2ec; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .tournament-entry-head > strong, .tournament-entry-head > span { color: #91a0b6; font-size: 9px; font-weight: 800; }
+    .tournament-entry-row > label { min-width: 0; }
+    .tournament-entry-row input { width: 100%; height: 32px; border: 1px solid #384153; border-radius: 4px; padding: 4px 7px; background: #0d1016; color: var(--text); font-size: 12px; text-align: center; }
+    .tournament-entry-row input:focus { border-color: #bd7629; outline: 0; }
+    .tournament-map-field { display: grid; gap: 4px; margin-top: 9px; color: #aeb9ca; font-size: 9px; font-weight: 700; }
+    .tournament-map-field select { width: 100%; min-height: 31px; border: 1px solid #333b4b; border-radius: 4px; padding: 4px 7px; background: #0d1016; color: var(--text); font: inherit; }
+    .tournament-score-inputs { display: grid; grid-template-columns: 1fr 18px 1fr; align-items: end; gap: 6px; margin: 9px 0; }
+    .tournament-score-inputs label { display: grid; gap: 4px; min-width: 0; color: #aeb9ca; font-size: 9px; }
+    .tournament-score-inputs label input { width: 100%; min-width: 0; height: 30px; border: 1px solid #333b4b; border-radius: 4px; padding: 4px 6px; background: #0d1016; color: var(--text); font-size: 11px; }
+    .tournament-score-inputs > span { padding-bottom: 7px; color: #91a0b6; text-align: center; }
+    .tournament-stat-table { overflow-x: auto; margin: 8px 0; }
+    .tournament-stat-row { display: grid; grid-template-columns: minmax(90px,1.4fr) repeat(5,minmax(44px,.65fr)); align-items: center; gap: 4px; min-width: 400px; padding: 4px 3px; border-top: 1px solid #252b38; }
+    .tournament-stat-row > strong, .tournament-stat-row > span { overflow: hidden; color: #cbd4e2; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+    .tournament-stat-row > label { display: grid; gap: 3px; color: #8492a6; font-size: 8px; text-align: center; }
+    .tournament-stat-row input { width: 100%; min-width: 0; height: 25px; border: 1px solid #333b4b; border-radius: 3px; padding: 2px 3px; background: #0d1016; color: var(--text); font-size: 10px; text-align: center; }
+    .tournament-stat-head { border-top: 0; }
+    .tournament-stat-head > strong, .tournament-stat-head > span { color: #91a0b6; font-size: 8px; font-weight: 800; }
+    .tournament-score-save { min-height: 30px; border: 1px solid #a95716; border-radius: 4px; padding: 0 9px; background: #3a2819; color: #ffb33b; cursor: pointer; font-size: 9px; font-weight: 800; }
+    .tournament-bracket { display: flex; gap: 14px; overflow-x: auto; padding: 15px; }
+    .tournament-round { flex: 0 0 220px; display: flex; flex-direction: column; justify-content: center; gap: 9px; }
+    .tournament-round h3 { margin: 0; color: #91a0b6; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+    .tournament-round-matches { display: grid; gap: 10px; }
+    .tournament-match { min-width: 0; border: 1px solid #303747; border-radius: 7px; padding: 8px; background: #12151c; }
+    .tournament-match-label { margin-bottom: 5px; color: #77859b; font-size: 8px; font-weight: 800; }
+    .tournament-side { display: flex; justify-content: space-between; gap: 8px; padding: 6px 5px; border-top: 1px solid #252b38; color: #aeb9ca; font-size: 10px; }
+    .tournament-side span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tournament-side strong { color: #dce2ec; }
+    .tournament-side.winner, .tournament-side.winner strong { color: #40d39e; }
+    .tournament-score-form { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+    .tournament-score-form label { flex: 1; min-width: 0; }
+    .tournament-score-form input { width: 100%; min-width: 0; height: 29px; border: 1px solid #333b4b; border-radius: 4px; padding: 4px 6px; background: #0d1016; color: var(--text); font-size: 11px; }
+    .tournament-score-save { min-height: 29px; border: 1px solid #a95716; border-radius: 4px; padding: 0 7px; background: #3a2819; color: #ffb33b; cursor: pointer; font-size: 9px; font-weight: 800; white-space: nowrap; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+    @media (max-width: 560px) {
+      .tournament-result-modal { max-height: calc(100vh - 18px); }
+      .tournament-result-controls { grid-template-columns: 1fr; gap: 10px; }
+      .tournament-entry-row { grid-template-columns: minmax(100px,1.2fr) repeat(5,minmax(65px,.65fr)); min-width: 565px; gap: 5px; }
+      .tournament-workspace { grid-template-columns: minmax(0,1fr); }
+      .tournament-sidebar { position: static; }
+      .tournament-select-list, .tournament-tab-list { display: flex; overflow-x: auto; }
+      .tournament-select-button, .tournament-tab-button { flex: 0 0 auto; }
+      .tournament-select-button { max-width: 180px; }
+      .tournament-sidebar-create { width: auto; }
+      .tournament-panel-head, .tournament-section-head { align-items: start; flex-direction: column; }
+      .tournament-overview { grid-template-columns: 1fr; }
+      .tournament-roster-editor { grid-template-columns: minmax(0,1fr); grid-template-areas: "head" "slots" "search" "players" "add"; }
+      .tournament-roster-slots { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .tournament-player-list { max-height: min(380px,48vh); }
+      .tournament-card-head { align-items: start; flex-direction: column; }
+      .tournament-admin-actions { justify-content: start; width: 100%; }
+      .tournament-bracket { padding: 12px; }
+      .tournament-round { flex-basis: 205px; }
+      .tournament-groups { grid-template-columns: 1fr; padding: 9px; }
+      .tournament-group-heading { align-items: start; flex-direction: column; }
+      .tournament-group-heading span { text-align: left; }
+    }
   </style>
 </head>
 <body>
   <div class="shell">
     <header class="topbar">
-      <div class="brand"><span class="brand-mark">CS2</span><span class="brand-name">5V5<span>STATS</span></span><span class="brand-tag">COMPETITIVE HUB</span></div>
+      <div class="brand"><span class="brand-mark">CS2</span><span class="brand-name">FRAG<span>LINE</span></span><span class="brand-tag">COMPETITIVE HUB</span></div>
       <nav class="nav" aria-label="Główna nawigacja">
         <button class="active" data-page="overview" aria-current="page">◉ Strona główna</button>
         <button data-page="matches">◈ Mecze</button>
+        <button data-page="tournaments">🏆 Turnieje</button>
         <button data-page="players">♟ Zawodnicy</button>
         <button data-page="ranking">♜ Ranking (ADR)</button>
         <button data-page="draft">⤨ Losowanie</button>
         <button data-page="sigma">✦ Ranking Sigm</button>
       </nav>
-      <div class="header-actions"><div class="season"><span class="season-dot"></span> SEZON 2025 / 26</div><span class="admin-label" id="admin-label" hidden>ADMIN</span><button class="header-admin-btn" id="admin-open">♙ Zaloguj admina</button><button class="admin-logout" id="admin-logout" hidden>Wyloguj</button></div>
+      <div class="header-actions"><div class="season"><span class="season-dot"></span> SEZON 2026</div><span class="admin-label" id="admin-label" hidden>ADMIN</span><button class="header-admin-btn" id="admin-open">♙ Zaloguj admina</button><button class="admin-logout" id="admin-logout" hidden>Wyloguj</button></div>
     </header>
     <main>
       <div class="app-alert" id="app-alert" role="status" hidden></div>
@@ -835,6 +1023,10 @@
           <div class="archive-actions"><button class="archive-action" id="random-match">🎲 Losowy mecz demo</button><button class="archive-action admin-only" id="add-match" hidden>＋ Dodaj mecz</button></div>
         </div>
         <div class="archive-list" id="archive-list"></div>
+      </section>
+      <section id="tournaments-page" class="page" hidden>
+        <div class="archive-heading tournament-page-heading"><div><h1 class="archive-title"><span>🏆</span> Turnieje</h1><p class="archive-description">Organizuj zawody i śledź wyniki w drabince pucharowej.</p></div><button class="archive-action admin-only" id="add-tournament" hidden>＋ Utwórz turniej</button></div>
+        <div class="tournament-list" id="tournament-list"></div>
       </section>
       <section id="players-page" class="page" hidden>
         <div class="page-head"><div><p class="eyebrow">● Sezon 2025 / 26</p><h1>Baza zawodników</h1><p class="page-note">Wszyscy zarejestrowani gracze, wskaźniki K/D, fragi, ADR oraz współczynniki wygranych</p></div><div class="toolbar search-wrap"><button class="archive-action admin-only" id="add-player" hidden>＋ Dodaj zawodnika</button><input class="search" id="player-search" type="search" placeholder="Szukaj gracza (nick)..." aria-label="Szukaj zawodnika"></div></div>
@@ -868,7 +1060,7 @@
       <div class="scoreboard-overlay" id="scoreboard-modal" hidden></div>
       <div class="admin-modal-overlay" id="player-compare-modal" hidden></div>
       <div class="admin-modal-overlay" id="admin-modal" hidden></div>
-      <footer class="footer"><span>CS2 5V5 STATS · COMPETITIVE HUB</span><span>Dane przykładowe · sezon 2025 / 26</span></footer>
+      <footer class="footer"><span>CS2 5V5 STATS · COMPETITIVE HUB</span></footer>
     </main>
   </div>
   <script>
@@ -881,6 +1073,9 @@
     let draftIsDrawing = false;
     let draftAnimationMode = "reveal";
     let draftRevealCount = 0;
+    let tournaments = [];
+    let selectedTournamentId = null;
+    let selectedTournamentTab = "overview";
 
     let matches = [
       {
@@ -962,8 +1157,9 @@
     function renderOverview() {
       const star = byAdr[0];
       const rankingPlayers = rankingEligiblePlayers().sort((a, b) => b.adr - a.adr);
-      const totalKills = matches.reduce((total, match) => total + Object.values(match.stats || {}).reduce((matchKills, stats) => matchKills + Number(stats[0] || 0), 0), 0);
-      const mapCounts = matches.reduce((counts, match) => {
+      const playedMatches = matches;
+      const totalKills = playedMatches.reduce((total, match) => total + Object.values(match.stats || {}).reduce((matchKills, stats) => matchKills + Number(stats[0] || 0), 0), 0);
+      const mapCounts = playedMatches.reduce((counts, match) => {
         counts[match.map] = (counts[match.map] || 0) + 1;
         return counts;
       }, {});
@@ -974,11 +1170,11 @@
         document.getElementById("featured-player").innerHTML = `<div class="feature-copy"><span class="feature-badge">MVP sezonu</span><h2 class="feature-title">Brak zawodników</h2><p class="feature-team">Dodaj zawodników w panelu administratora.</p></div>`;
         document.getElementById("top-players").innerHTML = `<p class="leader-intro">Ranking pojawi się po dodaniu zawodników.</p>`;
         document.getElementById("recent-matches").innerHTML = "";
-        document.getElementById("stat-match-count").textContent = matches.length;
+        document.getElementById("stat-match-count").textContent = playedMatches.length;
         document.getElementById("stat-player-count").textContent = players.length;
         return;
       }
-      const mvpMatches = matches.filter(match => match.stats?.[star.name] && (match.lineups?.a?.includes(star.name) || match.lineups?.b?.includes(star.name))).slice(0, 3);
+      const mvpMatches = playedMatches.filter(match => match.stats?.[star.name] && (match.lineups?.a?.includes(star.name) || match.lineups?.b?.includes(star.name))).slice(0, 3);
       const mvpHistory = mvpMatches.length
         ? `<p class="mvp-history-title">Ostatnie mecze MVP</p><div class="mvp-history">${mvpMatches.map(match => {
           const onTeamA = match.lineups.a.includes(star.name);
@@ -996,7 +1192,7 @@
         const winner = matchWinner(match);
         return `<button class="match-row" data-match="${match.id}" aria-label="Raport meczu ${match.a} kontra ${match.b}, ${match.date}"><span class="match-card-top"><span class="match-card-map">⚑ ${match.map}</span><span class="match-date">▢ ${match.date}</span></span><span class="match-card-score"><span class="match-card-team"><span class="${winner === match.a ? "winner" : ""}">${match.a}</span><strong>${match.scoreA}</strong></span><span class="match-card-vs">VS</span><span class="match-card-team"><span class="${winner === match.b ? "winner" : ""}">${match.b}</span><strong>${match.scoreB}</strong></span></span><span class="match-card-bottom"><span>Status: <strong>${winner} wygrywa</strong></span><span class="match-report">Raport →</span></span></button>`;
       }).join("");
-      document.getElementById("stat-match-count").textContent = matches.length;
+      document.getElementById("stat-match-count").textContent = playedMatches.length;
       document.getElementById("stat-player-count").textContent = registeredPlayers.length;
       document.getElementById("top-players").innerHTML = rankingPlayers.length
         ? `<p class="leader-intro">Najlepsi strzelcy według współczynnika K/D oraz obrażeń na rundę (ADR).</p>${rankingPlayers.slice(0, 5).map((player, index) => `<div class="leader-row"><span class="leader-rank">#${index + 1}</span><span class="leader-name">${player.name}<span class="leader-team">${player.games} rozegrane mecze</span></span><span class="leader-values"><span><span class="leader-value-label">ADR</span><strong class="leader-adr">${player.adr.toFixed(1)}</strong></span><span><span class="leader-value-label">K/D</span><strong class="leader-kd">${player.kd}</strong></span></span></div>`).join("")}`
@@ -1321,6 +1517,183 @@
       }).join("");
     }
 
+    function tournamentGroupStandings(group) {
+      const standings = group.teams.map(name => ({ name, played: 0, wins: 0, points: 0, roundsFor: 0, roundsAgainst: 0 }));
+      for (const match of group.matches) {
+        if (!match.winner) continue;
+        const teamA = standings.find(team => team.name === match.teamA);
+        const teamB = standings.find(team => team.name === match.teamB);
+        teamA.played++;
+        teamB.played++;
+        teamA.roundsFor += match.scoreA;
+        teamA.roundsAgainst += match.scoreB;
+        teamB.roundsFor += match.scoreB;
+        teamB.roundsAgainst += match.scoreA;
+        const winner = match.winner === teamA.name ? teamA : teamB;
+        winner.wins++;
+        winner.points += 3;
+      }
+      return standings.sort((a, b) => b.points - a.points ||
+        (b.roundsFor - b.roundsAgainst) - (a.roundsFor - a.roundsAgainst) || b.roundsFor - a.roundsFor || a.name.localeCompare(b.name));
+    }
+
+    function renderTournamentResultForm(tournament, match, stage, roundIndex, matchIndex, groupIndex = null) {
+      const modal = document.getElementById("admin-modal");
+      const teamA = tournament.teams.find(team => team.name === match.teamA);
+      const teamB = tournament.teams.find(team => team.name === match.teamB);
+      const isBo3 = tournament.rounds.length > 1 && (roundIndex === 0 || roundIndex === tournament.rounds.length - 1);
+      const metrics = [["kills", "K", 1000, 1, 0], ["deaths", "D", 1000, 1, 1], ["assists", "A", 1000, 1, 2], ["adr", "ADR", 10000, 0.1, 3], ["headshots", "HS%", 100, 1, 4]];
+      const teamTables = [teamA, teamB].map((team, sideIndex) => `<section class="tournament-entry-team"><header><span>DRUŻYNA ${sideIndex ? "B" : "A"}</span><h3>${team.name}</h3></header><div class="tournament-entry-table"><div class="tournament-entry-row tournament-entry-head"><strong>Zawodnik</strong>${metrics.map(([, label]) => `<span>${label}</span>`).join("")}</div>${team.players.map(name => {
+        const savedStats = match.stats?.[name] || [];
+        return `<div class="tournament-entry-row"><strong>${name}</strong>${metrics.map(([metric, label, max, step, statIndex]) => `<label><span class="visually-hidden">${label}</span><input aria-label="${name} ${label}" name="stats.${name}.${metric}" type="number" min="0" max="${max}" step="${step}" value="${savedStats[statIndex] ?? (metric === "adr" ? 75 : metric === "headshots" ? 40 : 0)}" required></label>`).join("")}</div>`;
+      }).join("")}</div></section>`).join("");
+      const mapOptions = `<option value="" disabled ${match.map ? "" : "selected"}>Wybierz mapę</option>${availableMaps.map(map => `<option value="${map}" ${match.map === map ? "selected" : ""}>${map}</option>`).join("")}`;
+      const mapRows = Array.from({ length: 3 }, (_, index) => {
+        const record = Array.isArray(match.mapResults) ? match.mapResults[index] : null;
+        const selectedMap = record?.map || "";
+        return `<div class="bo3-map-row"><label class="tournament-map-field">Mapa ${index + 1}<select name="mapResults.${index}.map" required=${index < 2 ? "required" : ""}>${mapOptions.replace('<option value="" disabled', `<option value="" ${selectedMap ? "" : "disabled selected"}`)}${availableMaps.map(map => `<option value="${map}" ${selectedMap === map ? "selected" : ""}>${map}</option>`).join("")}</select></label><div class="tournament-score-inputs bo3-score-inputs"><label>${teamA.name}<input name="mapResults.${index}.scoreA" type="number" min="0" max="13" value="${record?.scoreA ?? 0}" required></label><span>:</span><label>${teamB.name}<input name="mapResults.${index}.scoreB" type="number" min="0" max="13" value="${record?.scoreB ?? 0}" required></label></div></div>`;
+      }).join("");
+      const resultAttributes = groupIndex === null
+        ? `data-stage="playoff" data-round="${roundIndex}" data-match-index="${matchIndex}"`
+        : `data-stage="group" data-group-index="${groupIndex}" data-match-index="${matchIndex}"`;
+      modal.innerHTML = `<section class="admin-modal-card wide tournament-result-modal" role="dialog" aria-modal="true" aria-labelledby="tournament-result-title"><header class="admin-modal-head"><div><p class="tournament-result-kicker">${stage === "group" ? "FAZA GRUPOWA" : "PLAY-OFFY"} · MECZ ${matchIndex + 1}${isBo3 ? " · BO3" : ""}</p><h2 id="tournament-result-title">${teamA.name} <span>vs</span> ${teamB.name}</h2><p>${tournament.name}</p></div><button class="admin-modal-close" data-close-admin aria-label="Zamknij">×</button></header><form class="admin-form" data-tournament-score-form data-tournament-id="${tournament.id}" ${resultAttributes}><div class="tournament-result-controls"><label class="tournament-map-field">Mapa meczu<select name="map" required>${mapOptions}</select></label><div class="tournament-score-inputs"><label>Wygrane mapy ${teamA.name}<input name="scoreA" type="number" min="0" max="${isBo3 ? 2 : 99}" value="${match.scoreA ?? (isBo3 ? 2 : 13)}" required></label><span>:</span><label>Wygrane mapy ${teamB.name}<input name="scoreB" type="number" min="0" max="${isBo3 ? 2 : 99}" value="${match.scoreB ?? (isBo3 ? 0 : 8)}" required></label></div></div>${isBo3 ? `<div class="bo3-map-list">${mapRows}</div>` : ""}<div class="tournament-entry-teams">${teamTables}</div><p class="admin-error" role="alert"></p><div class="admin-form-actions"><button type="button" class="admin-secondary" data-close-admin>Anuluj</button><button class="admin-primary" type="submit">Zapisz wynik i statystyki</button></div></form></section>`;
+      modal.hidden = false;
+      modal.querySelector('select[name="map"]').focus();
+    }
+
+    function renderTournamentMatch(tournament, match, stage, roundIndex, matchIndex, groupIndex = null) {
+      const teamA = tournament.teams.find(team => team.name === match.teamA);
+      const teamB = tournament.teams.find(team => team.name === match.teamB);
+      const canEnterResult = isAdmin && tournament.status !== "registration" && match.teamA && match.teamB;
+      const resultAttributes = groupIndex === null
+        ? `data-stage="playoff" data-round="${roundIndex}" data-match-index="${matchIndex}"`
+        : `data-stage="group" data-group-index="${groupIndex}" data-match-index="${matchIndex}"`;
+      const resultButton = canEnterResult ? `<button class="tournament-open-result" data-edit-tournament-result data-tournament-id="${tournament.id}" ${resultAttributes}>${match.winner ? "✎ Edytuj mecz" : "＋ Wpisz wynik"}</button>` : "";
+      const statsButton = match.winner && Object.keys(match.stats || {}).length
+        ? `<button class="tournament-view-stats" data-view-tournament-stats data-tournament-id="${tournament.id}" ${resultAttributes}>▤ Statystyki meczu</button>`
+        : "";
+      return `<article class="tournament-match"><div class="tournament-match-label">MECZ ${matchIndex + 1}${match.map ? ` · ${match.map}` : ""}</div><div class="tournament-side ${match.winner === match.teamA ? "winner" : ""}"><span>${match.teamA || (match.teamB ? "Wolny los" : "Do ustalenia")}</span><strong>${match.scoreA ?? "–"}</strong></div><div class="tournament-side ${match.winner === match.teamB ? "winner" : ""}"><span>${match.teamB || (match.teamA ? "Wolny los" : "Do ustalenia")}</span><strong>${match.scoreB ?? "–"}</strong></div>${resultButton}${statsButton}</article>`;
+    }
+
+    function showTournamentMatchStats(tournament, match, stage, matchIndex) {
+      const modal = document.getElementById("scoreboard-modal");
+      const teams = {
+        [match.teamA]: tournament.teams.find(team => team.name === match.teamA)?.players || [],
+        [match.teamB]: tournament.teams.find(team => team.name === match.teamB)?.players || []
+      };
+      const winner = match.scoreA > match.scoreB ? match.teamA : match.teamB;
+      modal.innerHTML = `<section class="scoreboard-card tournament-stats-scoreboard" role="dialog" aria-modal="true" aria-labelledby="tournament-scoreboard-title"><header class="scoreboard-header"><div><div class="scoreboard-meta"><span class="scoreboard-kicker">${stage === "group" ? "FAZA GRUPOWA" : "PLAY-OFFY"} · MECZ ${matchIndex + 1}</span><time class="scoreboard-date">${tournament.date}</time></div><h2 class="scoreboard-map" id="tournament-scoreboard-title">${match.map ? `DE_${match.map.toUpperCase()}` : tournament.name}</h2><p class="tournament-scoreboard-name">${tournament.name}</p></div><div class="scoreboard-result"><div><span>${match.teamA}</span><strong>${match.scoreA}</strong></div><b>:</b><div><span class="omega">${match.teamB}</span><strong>${match.scoreB}</strong></div></div><button class="scoreboard-close" data-close-scoreboard aria-label="Zamknij statystyki">×</button></header><div class="scoreboard-body">${[match.teamA, match.teamB].map((team, index) => {
+        const isOmega = index === 1;
+        const won = winner === team;
+        const orderedPlayers = teams[team].filter(name => match.stats?.[name]).sort((a, b) => Number(match.stats[b][3]) - Number(match.stats[a][3]));
+        return `<section><div class="scoreboard-team-heading ${isOmega ? "omega-heading" : ""}"><span class="team-marker"></span><span>${team}</span><span class="team-result ${won ? "" : "lost"}">${won ? "ZWYCIĘZCY" : "PRZEGRANI"}</span></div><div class="scoreboard-table-wrap"><table class="scoreboard-table ${isOmega ? "omega-table" : ""}"><thead><tr><th>GRACZ</th><th>KILLS</th><th>DEATHS</th><th>ASSISTS</th><th>K/D</th><th>HS%</th><th>ADR</th></tr></thead><tbody>${orderedPlayers.map(name => matchPlayerRow(name, match, isOmega)).join("")}</tbody></table></div></section>`;
+      }).join("")}</div><footer class="scoreboard-footer"><button class="archive-action" data-close-scoreboard>Zamknij</button></footer></section>`;
+      modal.hidden = false;
+      modal.querySelector("[data-close-scoreboard]").focus();
+    }
+
+    function renderTournamentTeams(tournament, registration) {
+      const teams = tournament.teams.map((team, index) => `<article class="tournament-team-row"><div><strong>${team.name}</strong><span>${team.players.length ? team.players.join(", ") : "Skład nieustawiony"}</span></div>${isAdmin && registration ? `<button class="tournament-roster-edit" data-edit-tournament-team="${tournament.id}" data-team-index="${index}">Edytuj skład</button>` : ""}</article>`).join("");
+      return `<section class="tournament-section"><header class="tournament-section-head"><div><h3>Drużyny</h3><p>${tournament.teams.length} z ${tournament.teamCount} zgłoszonych</p></div>${isAdmin && registration && tournament.teams.length < tournament.teamCount ? `<button class="archive-action" data-add-tournament-team="${tournament.id}">＋ Dodaj drużynę</button>` : ""}</header><div class="tournament-team-list">${teams || `<p class="tournament-muted">Nie zgłoszono jeszcze drużyn.</p>`}</div></section>`;
+    }
+
+    function renderTournamentGroups(tournament) {
+      if (!tournament.groups?.length) return `<section class="tournament-section"><h3>Faza grupowa</h3><p class="tournament-muted">Grupy pojawią się po rozpoczęciu turnieju.</p></section>`;
+      return `<div class="tournament-groups">${tournament.groups.map((group, groupIndex) => {
+        const standings = tournamentGroupStandings(group);
+        const table = `<div class="table-wrap"><table class="tournament-standings"><thead><tr><th>#</th><th>Drużyna</th><th>M</th><th>W</th><th>Rundy</th><th>Pkt</th></tr></thead><tbody>${standings.map((team, index) => `<tr><td>${index + 1}</td><td>${team.name}</td><td>${team.played}</td><td>${team.wins}</td><td>${team.roundsFor - team.roundsAgainst}</td><td><strong>${team.points}</strong></td></tr>`).join("")}</tbody></table></div>`;
+        const groupMatches = `<div class="tournament-round-matches">${group.matches.map((match, matchIndex) => renderTournamentMatch(tournament, match, "group", 0, matchIndex, groupIndex)).join("")}</div>`;
+        return `<section class="tournament-group"><div class="tournament-group-heading"><h3>${group.name}</h3><span>Każdy z każdym · awansują 2</span></div>${table}${groupMatches}</section>`;
+      }).join("")}</div>`;
+    }
+
+    function renderTournamentPlayoffs(tournament) {
+      const rounds = tournament.rounds || [];
+      if (!rounds.length) return `<section class="tournament-section"><h3>${tournament.format === "groups_playoffs" ? "Play-offy" : "Drabinka"}</h3><p class="tournament-muted">${tournament.format === "groups_playoffs" ? "Drabinka zostanie wygenerowana po zakończeniu fazy grupowej." : "Drabinka pojawi się po rozpoczęciu turnieju."}</p></section>`;
+      return `<div class="tournament-bracket">${rounds.map((round, roundIndex) => `<section class="tournament-round"><h3>${roundIndex === rounds.length - 1 ? "Finał" : rounds.length === 2 ? "Półfinały" : `Runda ${roundIndex + 1}`}</h3><div class="tournament-round-matches">${round.map((match, matchIndex) => renderTournamentMatch(tournament, match, "playoff", roundIndex, matchIndex)).join("")}</div></section>`).join("")}</div>`;
+    }
+
+    function renderTournamentStatistics(tournament) {
+      const statistics = new Map(tournament.teams.flatMap(team => team.players.map(name => [name, {
+        name, team: team.name, games: 0, wins: 0, kills: 0, deaths: 0, assists: 0, adr: 0, headshots: 0
+      }])));
+      const tournamentMatches = [
+        ...(tournament.groups || []).flatMap(group => group.matches),
+        ...(tournament.rounds || []).flat()
+      ];
+      for (const match of tournamentMatches) {
+        if (match.scoreA === null || match.scoreB === null) continue;
+        for (const [name, values] of Object.entries(match.stats || {})) {
+          const player = statistics.get(name);
+          if (!player) continue;
+          const [kills, deaths, assists, adr, headshots] = values;
+          player.games++;
+          player.kills += kills;
+          player.deaths += deaths;
+          player.assists += assists;
+          player.adr += adr;
+          player.headshots += headshots;
+          const teamA = tournament.teams.find(team => team.name === match.teamA);
+          const isWinner = match.scoreA > match.scoreB ? teamA?.players.includes(name) : !teamA?.players.includes(name);
+          if (isWinner) player.wins++;
+        }
+      }
+      const rows = [...statistics.values()].sort((a, b) => b.games - a.games ||
+        (b.games ? b.adr / b.games : 0) - (a.games ? a.adr / a.games : 0) || a.name.localeCompare(b.name));
+      return `<section class="tournament-section"><header class="tournament-section-head"><div><h3>Statystyki zawodników</h3><p>${rows.length} graczy · wyłącznie ten turniej</p></div></header><div class="table-wrap"><table class="tournament-player-stats"><thead><tr><th>#</th><th>Zawodnik</th><th>Drużyna</th><th>Mecze</th><th>K / D / A</th><th>K/D</th><th>ADR</th><th>HS%</th><th>W / L</th></tr></thead><tbody>${rows.map((player, index) => {
+        const kd = player.deaths ? (player.kills / player.deaths).toFixed(2) : player.kills ? "∞" : "0.00";
+        const adr = player.games ? (player.adr / player.games).toFixed(1) : "—";
+        const headshots = player.games ? `${(player.headshots / player.games).toFixed(0)}%` : "—";
+        return `<tr><td>${index + 1}</td><td><strong>${player.name}</strong></td><td>${player.team}</td><td>${player.games}</td><td>${player.kills} / ${player.deaths} / ${player.assists}</td><td>${kd}</td><td>${adr}</td><td>${headshots}</td><td>${player.wins} / ${player.games - player.wins}</td></tr>`;
+      }).join("")}</tbody></table></div></section>`;
+    }
+
+    function renderTournamentOverview(tournament, canStart) {
+      const matches = [
+        ...(tournament.groups || []).flatMap(group => group.matches),
+        ...(tournament.rounds || []).flat()
+      ];
+      const completedMatches = matches.filter(match => match.scoreA !== null && match.scoreB !== null).length;
+      const nextStep = tournament.status === "registration"
+        ? `${tournament.teams.length} / ${tournament.teamCount} drużyn · ${tournament.teams.filter(team => team.players.length === 5).length} kompletnych składów`
+        : tournament.status === "completed" ? "Turniej zakończony" : `${completedMatches} rozegranych spotkań`;
+      return `<section class="tournament-overview"><div class="tournament-overview-main"><span class="tournament-status ${tournament.status}">${tournament.status === "registration" ? "Zapisy" : tournament.status === "completed" ? "Zakończony" : "Turniej w trakcie"}</span><h3>${tournament.name}</h3><p>${tournament.date} · ${tournament.format === "groups_playoffs" ? "2 grupy + play-offy" : "Pucharowy"}</p><strong>${nextStep}</strong>${isAdmin && tournament.status === "registration" ? `<div class="tournament-admin-actions"><button class="archive-action" data-tournament-tab="teams">Zarządzaj drużynami</button><button class="archive-action tournament-start" data-start-tournament="${tournament.id}" ${canStart ? "" : "disabled"}>Rozpocznij turniej</button></div>` : ""}</div><div class="tournament-overview-stats"><div><span>Drużyny</span><strong>${tournament.teams.length} / ${tournament.teamCount}</strong></div><div><span>Spotkania</span><strong>${completedMatches} / ${matches.length}</strong></div><div><span>Zawodnicy</span><strong>${new Set(tournament.teams.flatMap(team => team.players)).size}</strong></div></div></section>`;
+    }
+
+    function renderTournaments() {
+      const list = document.getElementById("tournament-list");
+      if (!tournaments.length) {
+        list.innerHTML = `<section class="card tournament-empty"><span class="tournament-empty-mark">🏆</span><h2>Brak turniejów</h2><p>Utwórz turniej, zgłoś drużyny i rozpocznij rozgrywki.</p>${isAdmin ? `<button class="archive-action" data-create-tournament>＋ Utwórz turniej</button>` : ""}</section>`;
+        return;
+      }
+      if (!tournaments.some(tournament => tournament.id === Number(selectedTournamentId))) selectedTournamentId = tournaments[0].id;
+      const tournament = tournaments.find(item => item.id === Number(selectedTournamentId));
+      const registration = tournament.status === "registration";
+      const rosterComplete = tournament.teams.every(team => team.players.length === 5) && new Set(tournament.teams.flatMap(team => team.players)).size === tournament.teams.length * 5;
+      const canStart = tournament.teams.length === tournament.teamCount && rosterComplete;
+      const tabs = [
+        { id: "overview", label: "Przegląd" },
+        { id: "teams", label: "Drużyny" },
+        { id: "stats", label: "Statystyki" },
+        ...(tournament.format === "groups_playoffs" ? [{ id: "groups", label: "Grupy" }] : []),
+        { id: "playoffs", label: tournament.format === "groups_playoffs" ? "Play-offy" : "Drabinka" }
+      ];
+      if (!tabs.some(tab => tab.id === selectedTournamentTab)) selectedTournamentTab = "overview";
+      const panelContent = {
+        overview: renderTournamentOverview(tournament, canStart),
+        teams: renderTournamentTeams(tournament, registration),
+        stats: renderTournamentStatistics(tournament),
+        groups: renderTournamentGroups(tournament),
+        playoffs: renderTournamentPlayoffs(tournament)
+      }[selectedTournamentTab];
+      const statusLabels = { registration: "Zapisy", in_progress: "Turniej w trakcie", completed: "Zakończony" };
+      const tournamentItems = tournaments.map(item => `<button class="tournament-select-button ${item.id === tournament.id ? "active" : ""}" data-select-tournament="${item.id}"><strong>${item.name}</strong><span>${statusLabels[item.status] || item.status}</span></button>`).join("");
+      const tournamentTabs = tabs.map(tab => `<button class="tournament-tab-button ${selectedTournamentTab === tab.id ? "active" : ""}" data-tournament-tab="${tab.id}">${tab.label}</button>`).join("");
+      const deleteButton = isAdmin ? `<button class="admin-delete" data-delete-tournament="${tournament.id}">Usuń turniej</button>` : "";
+      const addButton = isAdmin && registration && tournament.teams.length < tournament.teamCount ? `<button class="archive-action" data-add-tournament-team="${tournament.id}">＋ Drużyna</button>` : "";
+      list.innerHTML = `<div class="tournament-workspace"><aside class="tournament-sidebar"><div class="tournament-sidebar-heading">TURNIEJE</div><div class="tournament-select-list">${tournamentItems}</div><div class="tournament-sidebar-heading tournament-sidebar-subheading">WIDOK</div><nav class="tournament-tab-list" aria-label="Widoki turnieju">${tournamentTabs}</nav>${isAdmin ? `<button class="archive-action tournament-sidebar-create" data-create-tournament>＋ Nowy turniej</button>` : ""}</aside><section class="tournament-panel"><header class="tournament-panel-head"><div><div class="tournament-meta"><span class="tournament-status ${tournament.status}">${statusLabels[tournament.status] || tournament.status}</span><time>${tournament.date}</time></div><h2>${tournament.name}</h2></div><div class="tournament-admin-actions">${addButton}${deleteButton}</div></header><div class="tournament-panel-content">${panelContent}</div></section></div>`;
+    }
+
     async function apiRequest(url, options = {}) {
       const response = await fetch(url, { credentials: "same-origin", ...options });
       const result = response.status === 204 ? {} : await response.json().catch(() => ({}));
@@ -1354,6 +1727,7 @@
       renderDraft();
       renderSigmaRanking();
       renderArchive();
+      renderTournaments();
       updateAdminControls();
     }
 
@@ -1363,6 +1737,7 @@
       playerTiers = remoteState.playerTiers || {};
       sigmaPoints = remoteState.sigmaPoints || {};
       matches = remoteState.matches;
+      tournaments = remoteState.tournaments || [];
       isAdmin = remoteState.isAdmin;
       adminUsername = remoteState.username;
       adminConfigured = remoteState.adminConfigured;
@@ -1389,6 +1764,87 @@
       modal.innerHTML = `<section class="admin-modal-card" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title"><header class="admin-modal-head"><div><h2 id="admin-modal-title">Dodaj zawodnika</h2><p>Gracz trafi do wspólnego katalogu i będzie dostępny przy tworzeniu meczu.</p></div><button class="admin-modal-close" data-close-admin aria-label="Zamknij">×</button></header><form class="admin-form" id="player-create-form"><label class="admin-field">Nick<input name="name" minlength="2" maxlength="24" pattern="[A-Za-z0-9_.-]+" required></label><p class="admin-error" role="alert"></p><div class="admin-form-actions"><button type="button" class="admin-secondary" data-close-admin>Anuluj</button><button class="admin-primary" type="submit">Dodaj zawodnika</button></div></form></section>`;
       modal.hidden = false;
       modal.querySelector("input[name=name]").focus();
+    }
+
+    function renderTournamentForm() {
+      const modal = document.getElementById("admin-modal");
+      const today = new Date().toISOString().slice(0, 10);
+      modal.innerHTML = `<section class="admin-modal-card" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title"><header class="admin-modal-head"><div><h2 id="admin-modal-title">Utwórz turniej</h2><p>Wybierz format, liczbę drużyn i datę.</p></div><button class="admin-modal-close" data-close-admin aria-label="Zamknij">×</button></header><form class="admin-form" id="tournament-create-form"><label class="admin-field">Nazwa turnieju<input name="name" minlength="2" maxlength="60" placeholder="np. Fragline Open" required></label><div class="admin-form-grid"><label class="admin-field">Liczba drużyn<select name="teamCount"><option value="4">4 drużyny</option><option value="8" selected>8 drużyn</option><option value="16">16 drużyn</option><option value="32">32 drużyny</option></select></label><label class="admin-field">Format<select name="format"><option value="single_elimination">Pucharowy</option><option value="groups_playoffs">2 grupy + play-offy</option></select></label><label class="admin-field">Data<input name="date" type="date" value="${today}" required></label></div><p class="admin-error" role="alert"></p><div class="admin-form-actions"><button type="button" class="admin-secondary" data-close-admin>Anuluj</button><button class="admin-primary" type="submit">Utwórz turniej</button></div></form></section>`;
+      modal.hidden = false;
+      const teamCountSelect = modal.querySelector('select[name="teamCount"]');
+      const formatSelect = modal.querySelector('select[name="format"]');
+      const updateTournamentFormatOptions = () => {
+        const fourTeamOption = teamCountSelect.querySelector('option[value="4"]');
+        fourTeamOption.disabled = formatSelect.value === "groups_playoffs";
+        if (fourTeamOption.disabled && teamCountSelect.value === "4") teamCountSelect.value = "8";
+      };
+      formatSelect.addEventListener("change", updateTournamentFormatOptions);
+      updateTournamentFormatOptions();
+      modal.querySelector("input[name=name]").focus();
+    }
+
+    function renderTournamentTeamForm(tournament, team = null, teamIndex = null, rosterSelection = team?.players || [], draftTeamName = "") {
+      const modal = document.getElementById("admin-modal");
+      const assignedElsewhere = new Set(tournament.teams.flatMap((entry, index) => index === teamIndex ? [] : entry.players));
+      const selectedPlayers = new Set(rosterSelection);
+      const tournamentOnlyPlayers = new Set(tournament.tournamentPlayers || []);
+      const rosterCandidates = [...new Set([...registeredPlayers, ...tournamentOnlyPlayers])];
+      const renderPlayerOptions = query => rosterCandidates
+        .filter(name => name.toLowerCase().includes(query.toLowerCase()))
+        .map(name => {
+          const onlyForTournament = tournamentOnlyPlayers.has(name);
+          const badge = assignedElsewhere.has(name) ? "Przypisany" : onlyForTournament ? "Tylko turniej" : "Liga";
+          return `<label class="tournament-player-option ${selectedPlayers.has(name) ? "selected" : ""} ${onlyForTournament ? "tournament-only" : ""}"><input type="checkbox" name="players" value="${name}" ${selectedPlayers.has(name) ? "checked" : ""} ${assignedElsewhere.has(name) ? "disabled" : ""}><span>${name}</span><small>${badge}</small></label>`;
+        }).join("") || `<p class="tournament-roster-empty">Nie znaleziono zawodnika.</p>`;
+      const renderRosterSlots = () => Array.from({ length: 5 }, (_, index) => {
+        const name = [...selectedPlayers][index];
+        return `<div class="tournament-roster-slot ${name ? "filled" : ""}"><span>${index + 1}</span><strong>${name || "Wolne miejsce"}</strong></div>`;
+      }).join("");
+      modal.innerHTML = `<section class="admin-modal-card tournament-roster-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title"><header class="admin-modal-head"><div><h2 id="admin-modal-title">${team ? "Skład drużyny" : "Zgłoś drużynę"}</h2><p>${tournament.name}</p></div><button class="admin-modal-close" data-close-admin aria-label="Zamknij">×</button></header><form class="admin-form" id="tournament-team-form" data-tournament-id="${tournament.id}" ${teamIndex !== null ? `data-team-index="${teamIndex}"` : ""}>${team ? `<label class="admin-field">Nazwa drużyny<input value="${team.name}" disabled></label>` : `<label class="admin-field">Nazwa drużyny<input name="name" minlength="2" maxlength="32" value="${draftTeamName}" placeholder="np. Night Owls" required></label>`}<section class="tournament-roster-editor"><header><strong>Skład drużyny</strong><span class="tournament-roster-count">${selectedPlayers.size} / 5</span></header><div class="tournament-roster-slots">${renderRosterSlots()}</div><label class="admin-field tournament-player-search-field">Szukaj zawodnika<input class="tournament-player-search" type="search" placeholder="Wpisz nick..." autocomplete="off"></label><div class="tournament-player-list" role="group" aria-label="Wybierz zawodników">${renderPlayerOptions("")}</div><div class="tournament-only-player-add"><label class="admin-field"><span>Nowy zawodnik tylko w tym turnieju</span><input class="tournament-only-player-name" type="text" minlength="2" maxlength="24" placeholder="Wpisz nick" autocomplete="off"></label><button class="archive-action" type="button" data-add-tournament-player>＋ Dodaj zawodnika</button></div></section><p class="admin-help">Zawodnicy turniejowi nie pojawią się w globalnym rankingu ani bazie ligi.</p><p class="admin-error" role="alert"></p><div class="admin-form-actions"><button type="button" class="admin-secondary" data-close-admin>Anuluj</button><button class="admin-primary" type="submit">${team ? "Zapisz skład" : "Dodaj drużynę"}</button></div></form></section>`;
+      modal.hidden = false;
+      const playerList = modal.querySelector(".tournament-player-list");
+      const playerSearch = modal.querySelector(".tournament-player-search");
+      playerSearch.addEventListener("input", () => {
+        playerList.innerHTML = renderPlayerOptions(playerSearch.value.trim());
+      });
+      modal.querySelector("[data-add-tournament-player]").addEventListener("click", async () => {
+        const playerNameInput = modal.querySelector(".tournament-only-player-name");
+        const name = playerNameInput.value.trim();
+        if (!name) {
+          playerNameInput.focus();
+          return;
+        }
+        const draftTeamName = modal.querySelector('input[name="name"]')?.value || "";
+        try {
+          const result = await apiRequest(`/api/admin/tournaments/${tournament.id}/players`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name })
+          });
+          Object.assign(tournament, result.tournament);
+          const nextRoster = [...selectedPlayers];
+          if (nextRoster.length < 5) nextRoster.push(result.tournamentPlayer);
+          renderTournamentTeamForm(tournament, team, teamIndex, nextRoster, draftTeamName);
+        } catch (error) {
+          modal.querySelector(".admin-error").textContent = error.message;
+        }
+      });
+      playerList.addEventListener("change", event => {
+        if (event.target.checked && selectedPlayers.size >= 5) {
+          event.target.checked = false;
+          modal.querySelector(".admin-error").textContent = "Drużyna może mieć maksymalnie 5 zawodników.";
+        } else {
+          if (event.target.checked) selectedPlayers.add(event.target.value);
+          else selectedPlayers.delete(event.target.value);
+          modal.querySelector(".admin-error").textContent = "";
+          playerList.innerHTML = renderPlayerOptions(playerSearch.value.trim());
+          modal.querySelector(".tournament-roster-slots").innerHTML = renderRosterSlots();
+          modal.querySelector(".tournament-roster-count").textContent = `${selectedPlayers.size} / 5`;
+        }
+      });
+      const nameInput = modal.querySelector('input[name="name"]');
+      if (nameInput) nameInput.focus();
+      else playerSearch.focus();
     }
 
     function renderMatchForm(match = null) {
@@ -1476,6 +1932,30 @@
       }
     }
 
+    async function startTournament(id) {
+      try {
+        await apiRequest(`/api/admin/tournaments/${id}/start`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}"
+        });
+        await refreshState();
+      } catch (error) {
+        showAppAlert(error.message);
+      }
+    }
+
+    async function removeTournament(id) {
+      const tournament = tournaments.find(item => item.id === Number(id));
+      if (!tournament || !window.confirm(`Usunąć turniej „${tournament.name}” wraz z wynikami?`)) return;
+      try {
+        await apiRequest(`/api/admin/tournaments/${id}`, { method: "DELETE" });
+        await refreshState();
+      } catch (error) {
+        showAppAlert(error.message);
+      }
+    }
+
     async function removeMatch(id) {
       if (!window.confirm("Usunąć ten mecz i jego statystyki?")) return;
       try {
@@ -1501,11 +1981,14 @@
 
     async function handleAdminSubmit(event) {
       const form = event.target;
-      if (!form.matches("#admin-auth-form, #player-create-form, #match-create-form")) return;
+      if (!form.matches("#admin-auth-form, #player-create-form, #match-create-form, #tournament-create-form, #tournament-team-form, [data-tournament-score-form]")) return;
       event.preventDefault();
       const values = new FormData(form);
       const errorElement = form.querySelector(".admin-error");
       try {
+        if (form.id === "tournament-team-form" && values.getAll("players").length !== 5) {
+          throw new Error("Każda drużyna musi mieć dokładnie 5 zawodników.");
+        }
         if (form.id === "admin-auth-form") {
           const mode = form.dataset.mode;
           const username = values.get("username").trim();
@@ -1522,7 +2005,7 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name: values.get("name") })
           });
-        } else {
+        } else if (form.id === "match-create-form") {
           const lineups = { a: values.getAll("lineup.a"), b: values.getAll("lineup.b") };
           const stats = {};
           for (const [side, names] of Object.entries(lineups)) {
@@ -1539,11 +2022,65 @@
               scoreA: Number(values.get("scoreA")), scoreB: Number(values.get("scoreB")), lineups, stats
             })
           });
+        } else if (form.id === "tournament-create-form") {
+          const result = await apiRequest("/api/admin/tournaments", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: values.get("name"), date: values.get("date"),
+              teamCount: Number(values.get("teamCount")), format: values.get("format")
+            })
+          });
+          selectedTournamentId = result.tournament.id;
+          selectedTournamentTab = "overview";
+        } else if (form.id === "tournament-team-form") {
+          const tournamentId = form.dataset.tournamentId;
+          const teamIndex = form.dataset.teamIndex;
+          await apiRequest(teamIndex === undefined
+            ? `/api/admin/tournaments/${tournamentId}/teams`
+            : `/api/admin/tournaments/${tournamentId}/teams/${teamIndex}`, {
+            method: teamIndex === undefined ? "POST" : "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: values.get("name"), players: values.getAll("players") })
+          });
+        } else {
+          const { tournamentId, stage, round, groupIndex, matchIndex } = form.dataset;
+          const tournament = tournaments.find(item => item.id === Number(tournamentId));
+          const match = stage === "group"
+            ? tournament.groups[Number(groupIndex)].matches[Number(matchIndex)]
+            : tournament.rounds[Number(round)][Number(matchIndex)];
+          const participatingTeams = tournament.teams.filter(team => team.name === match.teamA || team.name === match.teamB);
+          const stats = Object.fromEntries(participatingTeams.flatMap(team => team.players.map(name => [
+            name,
+            ["kills", "deaths", "assists", "adr", "headshots"].map(metric => Number(values.get(`stats.${name}.${metric}`)))
+          ])));
+          const bo3MapResults = Array.from({ length: 3 }, (_, index) => {
+            const map = values.get(`mapResults.${index}.map`);
+            const scoreA = Number(values.get(`mapResults.${index}.scoreA`));
+            const scoreB = Number(values.get(`mapResults.${index}.scoreB`));
+            if (!map || (!Number.isFinite(scoreA) && !Number.isFinite(scoreB))) return null;
+            return { map, scoreA: Number(scoreA) || 0, scoreB: Number(scoreB) || 0 };
+          }).filter(Boolean);
+          const resultUrl = stage === "group"
+            ? `/api/admin/tournaments/${tournamentId}/groups/${groupIndex}/matches/${matchIndex}`
+            : `/api/admin/tournaments/${tournamentId}/matches/${round}/${matchIndex}`;
+          await apiRequest(resultUrl, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              map: values.get("map"),
+              scoreA: Number(values.get("scoreA")),
+              scoreB: Number(values.get("scoreB")),
+              mapResults: bo3MapResults.length ? bo3MapResults : undefined,
+              stats
+            })
+          });
         }
-        closeAdminModal();
+        if (form.closest("#admin-modal")) closeAdminModal();
         await refreshState();
       } catch (error) {
-        errorElement.textContent = error.message;
+        if (errorElement) errorElement.textContent = error.message;
+        else showAppAlert(error.message);
       }
     }
 
@@ -1592,6 +2129,22 @@
       }
       if (event.target.closest("#add-player")) renderPlayerForm();
       if (event.target.closest("#add-match")) renderMatchForm();
+      if (event.target.closest("#add-tournament, [data-create-tournament]")) renderTournamentForm();
+      const addTournamentTeam = event.target.closest("[data-add-tournament-team]");
+      if (addTournamentTeam) {
+        const tournament = tournaments.find(item => item.id === Number(addTournamentTeam.dataset.addTournamentTeam));
+        if (tournament && isAdmin) renderTournamentTeamForm(tournament);
+      }
+      const editTournamentTeam = event.target.closest("[data-edit-tournament-team]");
+      if (editTournamentTeam) {
+        const tournament = tournaments.find(item => item.id === Number(editTournamentTeam.dataset.editTournamentTeam));
+        const teamIndex = Number(editTournamentTeam.dataset.teamIndex);
+        if (tournament && isAdmin) renderTournamentTeamForm(tournament, tournament.teams[teamIndex], teamIndex);
+      }
+      const startTournamentButton = event.target.closest("[data-start-tournament]");
+      if (startTournamentButton) startTournament(startTournamentButton.dataset.startTournament);
+      const deleteTournamentButton = event.target.closest("[data-delete-tournament]");
+      if (deleteTournamentButton) removeTournament(deleteTournamentButton.dataset.deleteTournament);
       const deletePlayerButton = event.target.closest("[data-delete-player]");
       if (deletePlayerButton) removePlayer(deletePlayerButton.dataset.deletePlayer);
       const deleteMatchButton = event.target.closest("[data-delete-match]");
@@ -1602,6 +2155,35 @@
       if (event.target.id === "admin-modal") closeAdminModal();
       const goto = event.target.closest("[data-goto]");
       if (goto) navigate(goto.dataset.goto);
+      const tournamentSelector = event.target.closest("[data-select-tournament]");
+      if (tournamentSelector) {
+        selectedTournamentId = Number(tournamentSelector.dataset.selectTournament);
+        selectedTournamentTab = "overview";
+        renderTournaments();
+      }
+      const tournamentTab = event.target.closest("[data-tournament-tab]");
+      if (tournamentTab) {
+        selectedTournamentTab = tournamentTab.dataset.tournamentTab;
+        renderTournaments();
+      }
+      const tournamentStatsButton = event.target.closest("[data-view-tournament-stats]");
+      if (tournamentStatsButton) {
+        const tournament = tournaments.find(item => item.id === Number(tournamentStatsButton.dataset.tournamentId));
+        const { stage, round, groupIndex, matchIndex } = tournamentStatsButton.dataset;
+        const match = stage === "group"
+          ? tournament?.groups[Number(groupIndex)]?.matches[Number(matchIndex)]
+          : tournament?.rounds[Number(round)]?.[Number(matchIndex)];
+        if (tournament && match) showTournamentMatchStats(tournament, match, stage, Number(matchIndex));
+      }
+      const tournamentResultButton = event.target.closest("[data-edit-tournament-result]");
+      if (tournamentResultButton && isAdmin) {
+        const tournament = tournaments.find(item => item.id === Number(tournamentResultButton.dataset.tournamentId));
+        const { stage, round, groupIndex, matchIndex } = tournamentResultButton.dataset;
+        const match = stage === "group"
+          ? tournament?.groups[Number(groupIndex)]?.matches[Number(matchIndex)]
+          : tournament?.rounds[Number(round)]?.[Number(matchIndex)];
+        if (tournament && match) renderTournamentResultForm(tournament, match, stage, Number(round), Number(matchIndex), groupIndex === undefined ? null : Number(groupIndex));
+      }
       const matchRow = event.target.closest("[data-match]");
       if (matchRow) {
         if (matchRow.closest("#recent-matches")) navigate("matches");

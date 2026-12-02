@@ -249,9 +249,39 @@ function tournamentStandings(group) {
       teamB.points += 3;
     }
   }
-  return standings.sort((a, b) => b.points - a.points ||
-    (b.roundsFor - b.roundsAgainst) - (a.roundsFor - a.roundsAgainst) ||
-    b.roundsFor - a.roundsFor || a.name.localeCompare(b.name));
+  const headToHead = (teamAName, teamBName) => {
+    const matches = group.matches.filter(match =>
+      match.winner &&
+      ((match.teamA === teamAName && match.teamB === teamBName) ||
+       (match.teamA === teamBName && match.teamB === teamAName))
+    );
+    if (!matches.length) return null;
+    let pointsA = 0;
+    let roundDiffA = 0;
+    for (const match of matches) {
+      if (match.teamA === teamAName) {
+        roundDiffA += match.scoreA - match.scoreB;
+        if (match.winner === teamAName) pointsA += 3;
+      } else {
+        roundDiffA += match.scoreB - match.scoreA;
+        if (match.winner === teamAName) pointsA += 3;
+      }
+    }
+    return { pointsA, roundDiffA };
+  };
+  return standings.sort((a, b) => {
+    if (b.points !== a.points) return b.points - a.points;
+    const diffA = a.roundsFor - a.roundsAgainst;
+    const diffB = b.roundsFor - b.roundsAgainst;
+    if (diffB !== diffA) return diffB - diffA;
+    const direct = headToHead(a.name, b.name);
+    if (direct) {
+      const directB = headToHead(b.name, a.name);
+      if (direct.pointsA !== directB.pointsA) return directB.pointsA - direct.pointsA;
+      if (direct.roundDiffA !== directB.roundDiffA) return directB.roundDiffA - direct.roundDiffA;
+    }
+    return b.roundsFor - a.roundsFor || a.name.localeCompare(b.name);
+  });
 }
 
 function assignTournamentMatchTeams(match, teamA, teamB) {
@@ -267,6 +297,7 @@ function assignTournamentMatchTeams(match, teamA, teamB) {
 }
 
 function isBo3TournamentMatch(tournament, match) {
+  if (tournament.format === "single_elimination") return false;
   if (!tournament?.rounds?.length || !Array.isArray(tournament.rounds)) return false;
   const allMatches = tournament.rounds.flat();
   return allMatches.includes(match) && tournament.rounds.length > 1 && (
@@ -287,7 +318,40 @@ function normalizeBo3MapResults(mapResults) {
 }
 
 function refreshTournamentBracket(tournament) {
-  if (tournament.format === "groups_playoffs") {
+  if (tournament.format === "league_playoffs") {
+    for (const match of tournament.groups[0]?.matches || []) {
+      match.winner = match.scoreA === null || match.scoreB === null ? null : match.scoreA > match.scoreB ? match.teamA : match.teamB;
+    }
+    const leagueComplete = tournament.groups.length === 1 &&
+      tournament.leagueFinished &&
+      tournament.groups[0].matches.every(match => match.winner);
+    if (leagueComplete) {
+      const standings = tournamentStandings(tournament.groups[0]);
+      let unresolvedTie = false;
+      for (let i = 0; i < 4; i++) {
+        for (let j = i + 1; j < 4; j++) {
+          const teamA = standings[i];
+          const teamB = standings[j];
+          const samePrimaryResult = teamA.points === teamB.points &&
+            (teamA.roundsFor - teamA.roundsAgainst) === (teamB.roundsFor - teamB.roundsAgainst);
+          const directMatch = tournament.groups[0].matches.some(match => match.winner &&
+            ((match.teamA === teamA.name && match.teamB === teamB.name) ||
+             (match.teamA === teamB.name && match.teamB === teamA.name)));
+          if (samePrimaryResult && !directMatch) unresolvedTie = true;
+        }
+      }
+      if (!unresolvedTie) {
+        const semifinalTeams = [[standings[0].name, standings[3].name], [standings[1].name, standings[2].name]];
+        if (!tournament.rounds.length) {
+          tournament.rounds = [[
+            { teamA: null, teamB: null, scoreA: null, scoreB: null, winner: null, stats: {} },
+            { teamA: null, teamB: null, scoreA: null, scoreB: null, winner: null, stats: {} }
+          ], [{ teamA: null, teamB: null, scoreA: null, scoreB: null, winner: null, stats: {} }]];
+        }
+        semifinalTeams.forEach(([teamA, teamB], index) => assignTournamentMatchTeams(tournament.rounds[0][index], teamA, teamB));
+      }
+    }
+  } else if (tournament.format === "groups_playoffs") {
     for (const group of tournament.groups) {
       for (const match of group.matches) {
         match.winner = match.scoreA === null || match.scoreB === null ? null : match.scoreA > match.scoreB ? match.teamA : match.teamB;
@@ -447,6 +511,14 @@ export async function createAppServer({
     }
     if (!tournament.format) {
       tournament.format = "single_elimination";
+      tournamentStateChanged = true;
+    }
+    if (typeof tournament.pairingMode !== "string") {
+      tournament.pairingMode = tournament.format === "league_playoffs" ? "manual" : "automatic";
+      tournamentStateChanged = true;
+    }
+    if (typeof tournament.leagueFinished !== "boolean") {
+      tournament.leagueFinished = false;
       tournamentStateChanged = true;
     }
     if (!Array.isArray(tournament.groups)) {
@@ -747,17 +819,38 @@ export async function createAppServer({
         json(res, 400, { error: "Podaj nazwę turnieju i prawidłową datę." });
         return;
       }
-      if (![4, 8, 16, 32].includes(teamCount) || !["single_elimination", "groups_playoffs"].includes(format) || (format === "groups_playoffs" && teamCount < 8)) {
+      if (![4, 7, 8, 16, 32].includes(teamCount) ||
+          !["single_elimination", "groups_playoffs", "league_playoffs"].includes(format) ||
+          (format === "groups_playoffs" && teamCount !== 8) ||
+          (format === "league_playoffs" && teamCount !== 7)) {
         json(res, 400, { error: "Wybierz prawidłową liczbę drużyn i format turnieju." });
         return;
       }
       const tournament = {
         id: state.nextTournamentId++, name, date: body.date,
-        format, teamCount, status: "registration", teams: [], tournamentPlayers: [], groups: [], rounds: []
+        format, teamCount, pairingMode: format === "league_playoffs" ? "manual" : "automatic",
+        leagueFinished: false, status: "registration", teams: [], tournamentPlayers: [], groups: [], rounds: []
       };
       state.tournaments.unshift(tournament);
       await persist();
       json(res, 201, { ok: true, tournament });
+      return;
+    }
+
+    const tournamentLeagueMatchDelete = url.pathname.match(/^\/api\/admin\/tournaments\/(\d+)\/groups\/0\/matches\/(\d+)$/);
+    if (req.method === "DELETE" && tournamentLeagueMatchDelete) {
+      const tournament = state.tournaments.find(item => item.id === Number(tournamentLeagueMatchDelete[1]));
+      const matchIndex = Number(tournamentLeagueMatchDelete[2]);
+      if (!tournament || tournament.format !== "league_playoffs" || !tournament.groups[0]?.matches[matchIndex]) {
+        json(res, 404, { error: "Nie znaleziono meczu ligi." });
+        return;
+      }
+      tournament.groups[0].matches.splice(matchIndex, 1);
+      tournament.leagueFinished = false;
+      tournament.rounds = [];
+      refreshTournamentBracket(tournament);
+      await persist();
+      json(res, 200, { ok: true, tournament });
       return;
     }
 
@@ -833,16 +926,83 @@ export async function createAppServer({
         json(res, 404, { error: "Nie znaleziono drużyny." });
         return;
       }
-      if (tournament.status !== "registration") {
-        json(res, 409, { error: "Składy można zmieniać tylko przed startem turnieju." });
+      const body = await readJson(req);
+      const name = typeof body.name === "string" ? body.name.trim() : team.name;
+      if (!/^[\p{L}\p{N}][\p{L}\p{N} .&'_-]{1,31}$/u.test(name)) {
+        json(res, 400, { error: "Nazwa drużyny musi mieć 2–32 znaki." });
         return;
       }
-      const body = await readJson(req);
-      if (!validTournamentRoster(body.players, tournament, state.players, teamIndex)) {
+      if (tournament.teams.some((entry, index) => index !== teamIndex && entry.name.toLowerCase() === name.toLowerCase())) {
+        json(res, 409, { error: "Ta nazwa drużyny jest już używana w tym turnieju." });
+        return;
+      }
+      const canEditRoster = tournament.status === "registration";
+      if (canEditRoster && !validTournamentRoster(body.players, tournament, state.players, teamIndex)) {
         json(res, 400, { error: "Wybierz dokładnie 5 różnych zawodników, nieprzypisanych do innej drużyny." });
         return;
       }
-      team.players = [...body.players];
+      if (!canEditRoster && body.players !== undefined &&
+          (!Array.isArray(body.players) || JSON.stringify(body.players) !== JSON.stringify(team.players))) {
+        json(res, 409, { error: "Po rozpoczęciu turnieju można zmienić nazwę, ale nie skład drużyny." });
+        return;
+      }
+      const previousName = team.name;
+      team.name = name;
+      if (canEditRoster) team.players = [...body.players];
+      if (name !== previousName) {
+        const renameMatch = match => {
+          if (match.teamA === previousName) match.teamA = name;
+          if (match.teamB === previousName) match.teamB = name;
+          if (match.winner === previousName) match.winner = name;
+        };
+        for (const group of tournament.groups) {
+          group.teams = group.teams.map(teamName => teamName === previousName ? name : teamName);
+          group.matches.forEach(renameMatch);
+        }
+        tournament.rounds.flat().forEach(renameMatch);
+      }
+      await persist();
+      json(res, 200, { ok: true, tournament });
+      return;
+    }
+
+    const tournamentLeagueMatch = url.pathname.match(/^\/api\/admin\/tournaments\/(\d+)\/groups\/0\/matches$/);
+    if (req.method === "POST" && tournamentLeagueMatch) {
+      const tournament = state.tournaments.find(item => item.id === Number(tournamentLeagueMatch[1]));
+      if (!tournament || tournament.format !== "league_playoffs" || tournament.status === "registration") {
+        json(res, 409, { error: "Mecze ligi można dodawać po rozpoczęciu turnieju." });
+        return;
+      }
+      const body = await readJson(req);
+      const teamA = typeof body.teamA === "string" ? body.teamA.trim() : "";
+      const teamB = typeof body.teamB === "string" ? body.teamB.trim() : "";
+      if (!teamA || !teamB || teamA === teamB ||
+          !tournament.teams.some(team => team.name === teamA) ||
+          !tournament.teams.some(team => team.name === teamB)) {
+        json(res, 400, { error: "Wybierz dwie różne drużyny ligi." });
+        return;
+      }
+      tournament.groups[0].matches.push({
+        teamA, teamB, scoreA: null, scoreB: null, winner: null, stats: {}, isLeagueMatch: true
+      });
+      await persist();
+      json(res, 201, { ok: true, tournament });
+      return;
+    }
+
+    const tournamentLeagueFinish = url.pathname.match(/^\/api\/admin\/tournaments\/(\d+)\/league\/finish$/);
+    if (req.method === "POST" && tournamentLeagueFinish) {
+      const tournament = state.tournaments.find(item => item.id === Number(tournamentLeagueFinish[1]));
+      if (!tournament || tournament.format !== "league_playoffs") {
+        json(res, 404, { error: "Nie znaleziono ligi." });
+        return;
+      }
+      if (!tournament.groups[0]?.matches.length || tournament.groups[0].matches.some(match => !match.winner)) {
+        json(res, 409, { error: "Zakończ wszystkie mecze ligowe przed awansami." });
+        return;
+      }
+      tournament.leagueFinished = true;
+      refreshTournamentBracket(tournament);
       await persist();
       json(res, 200, { ok: true, tournament });
       return;
@@ -864,7 +1024,17 @@ export async function createAppServer({
         json(res, 409, { error: "Każda drużyna musi mieć 5 różnych zawodników, a zawodnik może grać tylko w jednej drużynie." });
         return;
       }
-      if (tournament.format === "groups_playoffs") {
+      if (tournament.format === "league_playoffs") {
+        const teams = tournament.teams.map(team => team.name);
+        tournament.groups = [{
+          name: "Liga",
+          teams,
+          matches: tournament.pairingMode === "manual" ? [] : teams.flatMap((teamA, teamIndex) => teams.slice(teamIndex + 1).map(teamB => ({
+            teamA, teamB, scoreA: null, scoreB: null, winner: null, stats: {}
+          })))
+        }];
+        tournament.rounds = [];
+      } else if (tournament.format === "groups_playoffs") {
         const groupTeams = [[], []];
         tournament.teams.forEach((team, index) => groupTeams[index % 2].push(team.name));
         tournament.groups = groupTeams.map((teams, index) => ({
@@ -918,7 +1088,12 @@ export async function createAppServer({
       const derivedScoreA = bo3Match && validatedMapResults.length ? validatedMapResults.filter(entry => entry.scoreA > entry.scoreB).length : scoreA;
       const derivedScoreB = bo3Match && validatedMapResults.length ? validatedMapResults.filter(entry => entry.scoreB > entry.scoreA).length : scoreB;
       const scoreIsValid = bo3Match
-        ? validatedMapResults.length >= 2 && validatedMapResults.length <= 3 && Math.max(derivedScoreA, derivedScoreB) === 2 && derivedScoreA !== derivedScoreB && validatedMapResults.every(entry => state.maps.includes(entry.map))
+        ? (validatedMapResults.length
+            ? validatedMapResults.length >= 2 && validatedMapResults.length <= 3 &&
+              Math.max(derivedScoreA, derivedScoreB) === 2 && derivedScoreA !== derivedScoreB &&
+              validatedMapResults.every(entry => state.maps.includes(entry.map))
+            : validNumber(scoreA, 2) && validNumber(scoreB, 2) &&
+              Math.max(scoreA, scoreB) === 2 && scoreA !== scoreB && state.maps.includes(body.map))
         : validNumber(scoreA, 99) && validNumber(scoreB, 99) && scoreA !== scoreB;
       if ((!bo3Match && !state.maps.includes(body.map)) || !scoreIsValid || !validTournamentStats(body.stats, tournament, match)) {
         json(res, 400, { error: bo3Match

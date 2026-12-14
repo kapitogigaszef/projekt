@@ -247,6 +247,11 @@ test("seven-team league advances the top four to semifinals", async t => {
     }, { method: "POST", headers: { Cookie: cookie } });
     assert.equal(response.status, 201);
   }
+  const substituteName = "LeagueSubstitute";
+  const addSubstitute = await jsonRequest(`${baseUrl}/api/admin/players`, { name: substituteName }, {
+    method: "POST", headers: { Cookie: cookie }
+  });
+  assert.equal(addSubstitute.status, 201);
   const start = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournament.id}/start`, {}, {
     method: "POST", headers: { Cookie: cookie }
   });
@@ -279,6 +284,25 @@ test("seven-team league advances the top four to semifinals", async t => {
       map: "Mirage", scoreA, scoreB, stats
     }, { method: "PUT", headers: { Cookie: cookie } });
     assert.equal(result.status, 200);
+    if (index === 0) {
+      const originalRoster = [...teamA.players];
+      const updatedRoster = [...originalRoster.slice(1), substituteName];
+      const editRoster = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournament.id}/teams/0`, {
+        name: teamA.name, players: updatedRoster
+      }, { method: "PUT", headers: { Cookie: cookie } });
+      assert.equal(editRoster.status, 200);
+      const updatedTournament = (await editRoster.json()).tournament;
+      assert.deepEqual(updatedTournament.teams[0].players, updatedRoster);
+      assert.deepEqual(updatedTournament.groups[0].matches[0].rosters.a, originalRoster);
+      assert.equal(updatedTournament.groups[0].matches[0].stats[originalRoster[0]][0], 10);
+
+      const editPlayedMatch = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournament.id}/groups/0/matches/0`, {
+        map: "Mirage", scoreA, scoreB, stats
+      }, { method: "PUT", headers: { Cookie: cookie } });
+      assert.equal(editPlayedMatch.status, 200);
+      assert.deepEqual((await editPlayedMatch.json()).tournament.groups[0].matches[0].rosters.a, originalRoster);
+      started.teams[0].players = updatedRoster;
+    }
   }
   const finish = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournament.id}/league/finish`, {}, {
     method: "POST", headers: { Cookie: cookie }
@@ -288,8 +312,18 @@ test("seven-team league advances the top four to semifinals", async t => {
   const resultTournament = completedLeague.tournaments.find(item => item.id === tournament.id);
   assert.equal(resultTournament.rounds.length, 2);
   assert.equal(resultTournament.rounds[0].length, 2);
+  assert.deepEqual(resultTournament.groups[0].matches[1].rosters.a, started.teams[0].players);
+  assert.equal(substituteName in resultTournament.groups[0].matches[1].stats, true);
   const semifinalTeams = resultTournament.rounds[0].flatMap(match => [match.teamA, match.teamB]);
   assert.equal(new Set(semifinalTeams).size, 4);
+  const deletePlayedMatch = await fetch(`${baseUrl}/api/admin/tournaments/${tournament.id}/groups/0/matches/0`, {
+    method: "DELETE", headers: { Cookie: cookie }
+  });
+  assert.equal(deletePlayedMatch.status, 200);
+  const afterDelete = (await deletePlayedMatch.json()).tournament;
+  assert.equal(afterDelete.groups[0].matches.length, 20);
+  assert.equal(afterDelete.leagueFinished, false);
+  assert.equal(afterDelete.rounds.length, 0);
 });
 
 test("JSONBin loads current state and writes admin changes to the provided bin", async t => {

@@ -291,6 +291,8 @@ function assignTournamentMatchTeams(match, teamA, teamB) {
     match.winner = null;
     match.map = null;
     match.stats = {};
+    delete match.rosters;
+    delete match.mapResults;
   }
   match.teamA = teamA;
   match.teamB = teamB;
@@ -407,9 +409,12 @@ function validTournamentRoster(roster, tournament, players, teamIndex = -1) {
 }
 
 function validTournamentStats(stats, tournament, match) {
-  const roster = tournament.teams
-    .filter(team => team.name === match.teamA || team.name === match.teamB)
-    .flatMap(team => team.players);
+  const teamA = tournament.teams.find(team => team.name === match.teamA);
+  const teamB = tournament.teams.find(team => team.name === match.teamB);
+  const roster = [
+    ...(Array.isArray(match.rosters?.a) ? match.rosters.a : teamA?.players || []),
+    ...(Array.isArray(match.rosters?.b) ? match.rosters.b : teamB?.players || [])
+  ];
   if (roster.length !== 10 || new Set(roster).size !== 10) return false;
   return roster.every(name => {
     if (!Array.isArray(stats?.[name]) || stats[name].length !== 5) return false;
@@ -937,18 +942,29 @@ export async function createAppServer({
         return;
       }
       const canEditRoster = tournament.status === "registration";
-      if (canEditRoster && !validTournamentRoster(body.players, tournament, state.players, teamIndex)) {
+      if (body.players !== undefined &&
+          (!Array.isArray(body.players) || body.players.length !== 5 ||
+           !validTournamentRoster(body.players, tournament, state.players, teamIndex))) {
         json(res, 400, { error: "Wybierz dokładnie 5 różnych zawodników, nieprzypisanych do innej drużyny." });
         return;
       }
-      if (!canEditRoster && body.players !== undefined &&
-          (!Array.isArray(body.players) || JSON.stringify(body.players) !== JSON.stringify(team.players))) {
-        json(res, 409, { error: "Po rozpoczęciu turnieju można zmienić nazwę, ale nie skład drużyny." });
-        return;
-      }
       const previousName = team.name;
+      if (body.players !== undefined) {
+        if (!canEditRoster && JSON.stringify(body.players) !== JSON.stringify(team.players)) {
+          for (const match of [
+            ...(tournament.groups || []).flatMap(group => group.matches),
+            ...(tournament.rounds || []).flat()
+          ]) {
+            if (match.scoreA === null || match.scoreB === null || match.stats == null) continue;
+            match.rosters ||= {
+              a: [...(tournament.teams.find(entry => entry.name === match.teamA)?.players || [])],
+              b: [...(tournament.teams.find(entry => entry.name === match.teamB)?.players || [])]
+            };
+          }
+        }
+      }
       team.name = name;
-      if (canEditRoster) team.players = [...body.players];
+      if (body.players !== undefined) team.players = [...body.players];
       if (name !== previousName) {
         const renameMatch = match => {
           if (match.teamA === previousName) match.teamA = name;
@@ -1105,9 +1121,17 @@ export async function createAppServer({
       match.scoreB = bo3Match ? derivedScoreB : scoreB;
       match.map = bo3Match ? validatedMapResults[0]?.map || body.map : body.map;
       match.mapResults = bo3Match ? validatedMapResults : undefined;
+      match.rosters ||= {
+        a: [...(tournament.teams.find(team => team.name === match.teamA)?.players || [])],
+        b: [...(tournament.teams.find(team => team.name === match.teamB)?.players || [])]
+      };
       match.stats = Object.fromEntries(tournament.teams
-        .filter(team => team.name === match.teamA || team.name === match.teamB)
-        .flatMap(team => team.players.map(name => [name, body.stats[name].map(Number)])));
+        .flatMap(team => {
+          const roster = team.name === match.teamA
+            ? match.rosters.a
+            : team.name === match.teamB ? match.rosters.b : [];
+          return roster.map(name => [name, body.stats[name].map(Number)]);
+        }));
       refreshTournamentBracket(tournament);
       await persist();
       json(res, 200, { ok: true, tournament });

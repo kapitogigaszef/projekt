@@ -1919,9 +1919,13 @@
       const modal = document.getElementById("admin-modal");
       const teamA = tournament.teams.find(team => team.name === match.teamA);
       const teamB = tournament.teams.find(team => team.name === match.teamB);
+      const rosters = {
+        a: Array.isArray(match.rosters?.a) ? match.rosters.a : teamA.players,
+        b: Array.isArray(match.rosters?.b) ? match.rosters.b : teamB.players
+      };
       const isBo3 = tournament.format !== "single_elimination" && tournament.rounds.length > 1 && (roundIndex === 0 || roundIndex === tournament.rounds.length - 1);
       const metrics = [["kills", "K", 1000, 1, 0], ["deaths", "D", 1000, 1, 1], ["assists", "A", 1000, 1, 2], ["adr", "ADR", 10000, 0.1, 3], ["headshots", "HS%", 100, 1, 4]];
-      const teamTables = [teamA, teamB].map((team, sideIndex) => `<section class="tournament-entry-team"><header><span>DRUŻYNA ${sideIndex ? "B" : "A"}</span><h3>${team.name}</h3></header><div class="tournament-entry-table"><div class="tournament-entry-row tournament-entry-head"><strong>Zawodnik</strong>${metrics.map(([, label]) => `<span>${label}</span>`).join("")}</div>${team.players.map(name => {
+      const teamTables = [teamA, teamB].map((team, sideIndex) => `<section class="tournament-entry-team"><header><span>DRUŻYNA ${sideIndex ? "B" : "A"}</span><h3>${team.name}</h3></header><div class="tournament-entry-table"><div class="tournament-entry-row tournament-entry-head"><strong>Zawodnik</strong>${metrics.map(([, label]) => `<span>${label}</span>`).join("")}</div>${rosters[sideIndex ? "b" : "a"].map(name => {
         const savedStats = match.stats?.[name] || [];
         return `<div class="tournament-entry-row"><strong>${name}</strong>${metrics.map(([metric, label, max, step, statIndex]) => `<label><span class="visually-hidden">${label}</span><input aria-label="${name} ${label}" name="stats.${name}.${metric}" type="number" min="0" max="${max}" step="${step}" value="${savedStats[statIndex] ?? (metric === "adr" ? 75 : metric === "headshots" ? 40 : 0)}" required></label>`).join("")}</div>`;
       }).join("")}</div></section>`).join("");
@@ -1950,7 +1954,7 @@
       const statsButton = match.winner && Object.keys(match.stats || {}).length
         ? `<button class="tournament-view-stats" data-view-tournament-stats data-tournament-id="${tournament.id}" ${resultAttributes}>▤ Statystyki meczu</button>`
         : "";
-      const deleteButton = isAdmin && stage === "group" && !match.winner && tournament.format === "league_playoffs"
+      const deleteButton = isAdmin && stage === "group" && tournament.format === "league_playoffs"
         ? `<button class="tournament-view-stats" data-delete-league-match="${tournament.id}" data-match-index="${matchIndex}">Usuń mecz</button>`
         : "";
       return `<article class="tournament-match"><div class="tournament-match-label">MECZ ${matchIndex + 1}${match.map ? ` · ${match.map}` : ""}</div><div class="tournament-side ${match.winner === match.teamA ? "winner" : ""}"><span>${match.teamA || (match.teamB ? "Wolny los" : "Do ustalenia")}</span><strong>${match.scoreA ?? "–"}</strong></div><div class="tournament-side ${match.winner === match.teamB ? "winner" : ""}"><span>${match.teamB || (match.teamA ? "Wolny los" : "Do ustalenia")}</span><strong>${match.scoreB ?? "–"}</strong></div>${resultButton}${statsButton}${deleteButton}</article>`;
@@ -1959,8 +1963,8 @@
     function showTournamentMatchStats(tournament, match, stage, matchIndex) {
       const modal = document.getElementById("scoreboard-modal");
       const teams = {
-        [match.teamA]: tournament.teams.find(team => team.name === match.teamA)?.players || [],
-        [match.teamB]: tournament.teams.find(team => team.name === match.teamB)?.players || []
+        [match.teamA]: match.rosters?.a || tournament.teams.find(team => team.name === match.teamA)?.players || [],
+        [match.teamB]: match.rosters?.b || tournament.teams.find(team => team.name === match.teamB)?.players || []
       };
       const winner = match.scoreA > match.scoreB ? match.teamA : match.teamB;
       modal.innerHTML = `<section class="scoreboard-card tournament-stats-scoreboard" role="dialog" aria-modal="true" aria-labelledby="tournament-scoreboard-title"><header class="scoreboard-header"><div><div class="scoreboard-meta"><span class="scoreboard-kicker">${stage === "group" ? "FAZA GRUPOWA" : "PLAY-OFFY"} · MECZ ${matchIndex + 1}</span><time class="scoreboard-date">${tournament.date}</time></div><h2 class="scoreboard-map" id="tournament-scoreboard-title">${match.map ? `DE_${match.map.toUpperCase()}` : tournament.name}</h2><p class="tournament-scoreboard-name">${tournament.name}</p></div><div class="scoreboard-result"><div><span>${match.teamA}</span><strong>${match.scoreA}</strong></div><b>:</b><div><span class="omega">${match.teamB}</span><strong>${match.scoreB}</strong></div></div><button class="scoreboard-close" data-close-scoreboard aria-label="Zamknij statystyki">×</button></header><div class="scoreboard-body">${[match.teamA, match.teamB].map((team, index) => {
@@ -1974,7 +1978,7 @@
     }
 
     function renderTournamentTeams(tournament, registration) {
-      const teams = tournament.teams.map((team, index) => `<article class="tournament-team-row"><button type="button" class="tournament-team-open" data-team-stats="${tournament.id}" data-team-index="${index}" aria-label="Pokaż statystyki drużyny ${team.name}"><strong>${team.name}</strong><span>${team.players.length ? team.players.join(", ") : "Skład nieustawiony"}</span><span class="tournament-team-open-hint">Kliknij, aby zobaczyć statystyki →</span></button>${isAdmin ? `<button class="tournament-roster-edit" data-edit-tournament-team="${tournament.id}" data-team-index="${index}">${registration ? "Edytuj drużynę" : "Zmień nazwę"}</button>` : ""}</article>`).join("");
+      const teams = tournament.teams.map((team, index) => `<article class="tournament-team-row"><button type="button" class="tournament-team-open" data-team-stats="${tournament.id}" data-team-index="${index}" aria-label="Pokaż statystyki drużyny ${team.name}"><strong>${team.name}</strong><span>${team.players.length ? team.players.join(", ") : "Skład nieustawiony"}</span><span class="tournament-team-open-hint">Kliknij, aby zobaczyć statystyki →</span></button>${isAdmin ? `<button class="tournament-roster-edit" data-edit-tournament-team="${tournament.id}" data-team-index="${index}">${registration ? "Edytuj drużynę" : "Edytuj skład"}</button>` : ""}</article>`).join("");
       return `<section class="tournament-section"><header class="tournament-section-head"><div><h3>Drużyny</h3><p>${tournament.teams.length} z ${tournament.teamCount} zgłoszonych</p></div>${isAdmin && registration && tournament.teams.length < tournament.teamCount ? `<button class="archive-action" data-add-tournament-team="${tournament.id}">＋ Dodaj drużynę</button>` : ""}</header><div class="tournament-team-list">${teams || `<p class="tournament-muted">Nie zgłoszono jeszcze drużyn.</p>`}</div></section>`;
     }
 
@@ -2012,6 +2016,7 @@
     }
 
     function renderTournamentStatistics(tournament) {
+      const currentRoster = new Set(tournament.teams.flatMap(team => team.players));
       const statistics = new Map(tournament.teams.flatMap(team => team.players.map(name => [name, {
         name, team: team.name, games: 0, wins: 0, kills: 0, deaths: 0, assists: 0, adr: 0, headshots: 0
       }])));
@@ -2021,19 +2026,30 @@
       ];
       for (const match of tournamentMatches) {
         if (match.scoreA === null || match.scoreB === null) continue;
-        for (const [name, values] of Object.entries(match.stats || {})) {
-          const player = statistics.get(name);
-          if (!player) continue;
-          const [kills, deaths, assists, adr, headshots] = values;
-          player.games++;
-          player.kills += kills;
-          player.deaths += deaths;
-          player.assists += assists;
-          player.adr += adr;
-          player.headshots += headshots;
-          const teamA = tournament.teams.find(team => team.name === match.teamA);
-          const isWinner = match.scoreA > match.scoreB ? teamA?.players.includes(name) : !teamA?.players.includes(name);
-          if (isWinner) player.wins++;
+        for (const side of ["a", "b"]) {
+          const teamName = match[`team${side.toUpperCase()}`];
+          const team = tournament.teams.find(entry => entry.name === teamName);
+          const roster = match.rosters?.[side] || team?.players || [];
+          const won = side === "a" ? match.scoreA > match.scoreB : match.scoreB > match.scoreA;
+          for (const name of roster) {
+            const values = match.stats?.[name];
+            if (!Array.isArray(values)) continue;
+            let player = statistics.get(name);
+            if (!player) {
+              player = { name, team: teamName, games: 0, wins: 0, kills: 0, deaths: 0, assists: 0, adr: 0, headshots: 0 };
+              statistics.set(name, player);
+            } else if (!currentRoster.has(name)) {
+              player.team = teamName;
+            }
+            const [kills, deaths, assists, adr, headshots] = values;
+            player.games++;
+            player.kills += kills;
+            player.deaths += deaths;
+            player.assists += assists;
+            player.adr += adr;
+            player.headshots += headshots;
+            if (won) player.wins++;
+          }
         }
       }
       const rows = [...statistics.values()].sort((a, b) => b.games - a.games ||
@@ -2072,9 +2088,17 @@
         totals.roundsAgainst += roundsAgainst;
         teamResults.push({ match, stage, won, roundsFor, roundsAgainst });
 
-        for (const [name, values] of Object.entries(match.stats || {})) {
+        const side = isTeamA ? "a" : "b";
+        const roster = match.rosters?.[side] || team.players;
+        for (const name of roster) {
+          const values = match.stats?.[name];
+          if (!Array.isArray(values)) continue;
+          if (!playerStats.has(name)) {
+            playerStats.set(name, {
+              name, games: 0, wins: 0, kills: 0, deaths: 0, assists: 0, adrTotal: 0, headshotsTotal: 0
+            });
+          }
           const player = playerStats.get(name);
-          if (!player || !Array.isArray(values)) continue;
           const [kills, deaths, assists, adr, headshots] = values.map(Number);
           if (![kills, deaths, assists, adr, headshots].every(Number.isFinite)) continue;
           player.games++;
@@ -2278,7 +2302,6 @@
     function renderTournamentTeamForm(tournament, team = null, teamIndex = null, rosterSelection = team?.players || [], draftTeamName = "") {
       const modal = document.getElementById("admin-modal");
       const canEditRoster = tournament.status === "registration";
-      const nameOnlyEdit = Boolean(team && !canEditRoster);
       const assignedElsewhere = new Set(tournament.teams.flatMap((entry, index) => index === teamIndex ? [] : entry.players));
       const selectedPlayers = new Set(rosterSelection);
       const tournamentOnlyPlayers = new Set(tournament.tournamentPlayers || []);
@@ -2294,15 +2317,9 @@
         const name = [...selectedPlayers][index];
         return `<div class="tournament-roster-slot ${name ? "filled" : ""}"><span>${index + 1}</span><strong>${name || "Wolne miejsce"}</strong></div>`;
       }).join("");
-      const rosterEditor = nameOnlyEdit
-        ? `<p class="admin-help">Turniej już trwa. Możesz zmienić nazwę drużyny, ale jej skład pozostaje bez zmian.</p>`
-        : `<section class="tournament-roster-editor"><header><strong>Skład drużyny</strong><span class="tournament-roster-count">${selectedPlayers.size} / 5</span></header><div class="tournament-roster-slots">${renderRosterSlots()}</div><label class="admin-field tournament-player-search-field">Szukaj zawodnika<input class="tournament-player-search" type="search" placeholder="Wpisz nick..." autocomplete="off"></label><div class="tournament-player-list" role="group" aria-label="Wybierz zawodników">${renderPlayerOptions("")}</div><div class="tournament-only-player-add"><label class="admin-field"><span>Nowy zawodnik tylko w tym turnieju</span><input class="tournament-only-player-name" type="text" minlength="2" maxlength="24" placeholder="Wpisz nick" autocomplete="off"></label><button class="archive-action" type="button" data-add-tournament-player>＋ Dodaj zawodnika</button></div></section><p class="admin-help">Zawodnicy turniejowi nie pojawią się w globalnym rankingu ani bazie ligi.</p>`;
-      modal.innerHTML = `<section class="admin-modal-card tournament-roster-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title"><header class="admin-modal-head"><div><h2 id="admin-modal-title">${team ? "Edytuj drużynę" : "Zgłoś drużynę"}</h2><p>${tournament.name}</p></div><button class="admin-modal-close" data-close-admin aria-label="Zamknij">×</button></header><form class="admin-form" id="tournament-team-form" data-tournament-id="${tournament.id}" ${teamIndex !== null ? `data-team-index="${teamIndex}"` : ""} ${nameOnlyEdit ? 'data-name-only="true"' : ""}><label class="admin-field">Nazwa drużyny<input name="name" minlength="2" maxlength="32" value="${team?.name || draftTeamName}" placeholder="np. Night Owls" required></label>${rosterEditor}<p class="admin-error" role="alert"></p><div class="admin-form-actions"><button type="button" class="admin-secondary" data-close-admin>Anuluj</button><button class="admin-primary" type="submit">${team ? "Zapisz zmiany" : "Dodaj drużynę"}</button></div></form></section>`;
+      const rosterEditor = `<section class="tournament-roster-editor"><header><strong>Skład drużyny</strong><span class="tournament-roster-count">${selectedPlayers.size} / 5</span></header><div class="tournament-roster-slots">${renderRosterSlots()}</div><label class="admin-field tournament-player-search-field">Szukaj zawodnika<input class="tournament-player-search" type="search" placeholder="Wpisz nick..." autocomplete="off"></label><div class="tournament-player-list" role="group" aria-label="Wybierz zawodników">${renderPlayerOptions("")}</div><div class="tournament-only-player-add"><label class="admin-field"><span>Nowy zawodnik tylko w tym turnieju</span><input class="tournament-only-player-name" type="text" minlength="2" maxlength="24" placeholder="Wpisz nick" autocomplete="off"></label><button class="archive-action" type="button" data-add-tournament-player>＋ Dodaj zawodnika</button></div></section><p class="admin-help">${canEditRoster ? "Zawodnicy turniejowi nie pojawią się w globalnym rankingu ani bazie ligi." : "Zmiana składu dotyczy kolejnych meczów. Statystyki rozegranych spotkań zachowają skład z chwili ich rozegrania."}</p>`;
+      modal.innerHTML = `<section class="admin-modal-card tournament-roster-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title"><header class="admin-modal-head"><div><h2 id="admin-modal-title">${team ? "Edytuj drużynę" : "Zgłoś drużynę"}</h2><p>${tournament.name}</p></div><button class="admin-modal-close" data-close-admin aria-label="Zamknij">×</button></header><form class="admin-form" id="tournament-team-form" data-tournament-id="${tournament.id}" ${teamIndex !== null ? `data-team-index="${teamIndex}"` : ""}><label class="admin-field">Nazwa drużyny<input name="name" minlength="2" maxlength="32" value="${team?.name || draftTeamName}" placeholder="np. Night Owls" required></label>${rosterEditor}<p class="admin-error" role="alert"></p><div class="admin-form-actions"><button type="button" class="admin-secondary" data-close-admin>Anuluj</button><button class="admin-primary" type="submit">${team ? "Zapisz zmiany" : "Dodaj drużynę"}</button></div></form></section>`;
       modal.hidden = false;
-      if (nameOnlyEdit) {
-        modal.querySelector('input[name="name"]').focus();
-        return;
-      }
       const playerList = modal.querySelector(".tournament-player-list");
       const playerSearch = modal.querySelector(".tournament-player-search");
       playerSearch.addEventListener("input", () => {
@@ -2487,7 +2504,7 @@
       const values = new FormData(form);
       const errorElement = form.querySelector(".admin-error");
       try {
-        if (form.id === "tournament-team-form" && form.dataset.nameOnly !== "true" && values.getAll("players").length !== 5) {
+        if (form.id === "tournament-team-form" && values.getAll("players").length !== 5) {
           throw new Error("Każda drużyna musi mieć dokładnie 5 zawodników.");
         }
         if (form.id === "admin-auth-form") {
@@ -2550,7 +2567,7 @@
           const tournamentId = form.dataset.tournamentId;
           const teamIndex = form.dataset.teamIndex;
           const teamPayload = { name: values.get("name") };
-          if (form.dataset.nameOnly !== "true") teamPayload.players = values.getAll("players");
+          teamPayload.players = values.getAll("players");
           await apiRequest(teamIndex === undefined
             ? `/api/admin/tournaments/${tournamentId}/teams`
             : `/api/admin/tournaments/${tournamentId}/teams/${teamIndex}`, {
@@ -2564,11 +2581,14 @@
           const match = stage === "group"
             ? tournament.groups[Number(groupIndex)].matches[Number(matchIndex)]
             : tournament.rounds[Number(round)][Number(matchIndex)];
-          const participatingTeams = tournament.teams.filter(team => team.name === match.teamA || team.name === match.teamB);
-          const stats = Object.fromEntries(participatingTeams.flatMap(team => team.players.map(name => [
+          const teamA = tournament.teams.find(team => team.name === match.teamA);
+          const teamB = tournament.teams.find(team => team.name === match.teamB);
+          const rosterA = Array.isArray(match.rosters?.a) ? match.rosters.a : teamA.players;
+          const rosterB = Array.isArray(match.rosters?.b) ? match.rosters.b : teamB.players;
+          const stats = Object.fromEntries([...rosterA, ...rosterB].map(name => [
             name,
             ["kills", "deaths", "assists", "adr", "headshots"].map(metric => Number(values.get(`stats.${name}.${metric}`)))
-          ])));
+          ]));
           const bo3MapResults = Array.from({ length: 3 }, (_, index) => {
             const map = values.get(`mapResults.${index}.map`);
             const scoreA = Number(values.get(`mapResults.${index}.scoreA`));
@@ -2673,7 +2693,12 @@
       }
       const deleteLeagueMatchButton = event.target.closest("[data-delete-league-match]");
       if (deleteLeagueMatchButton) {
-        apiRequest(`/api/admin/tournaments/${deleteLeagueMatchButton.dataset.deleteLeagueMatch}/groups/0/matches/${deleteLeagueMatchButton.dataset.matchIndex}`, {
+        const tournamentId = deleteLeagueMatchButton.dataset.deleteLeagueMatch;
+        const matchIndex = Number(deleteLeagueMatchButton.dataset.matchIndex);
+        const tournament = tournaments.find(item => item.id === Number(tournamentId));
+        const match = tournament?.groups?.[0]?.matches[matchIndex];
+        if (!match || !window.confirm(`Usunąć mecz ${match.teamA} – ${match.teamB}${match.winner ? " wraz z wpisanym wynikiem i statystykami" : ""}?`)) return;
+        apiRequest(`/api/admin/tournaments/${tournamentId}/groups/0/matches/${matchIndex}`, {
           method: "DELETE"
         }).then(refreshState).catch(error => showAppAlert(error.message));
       }

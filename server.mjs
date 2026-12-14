@@ -866,10 +866,6 @@ export async function createAppServer({
         json(res, 404, { error: "Nie znaleziono turnieju." });
         return;
       }
-      if (tournament.status !== "registration") {
-        json(res, 409, { error: "Zawodników turniejowych można dodawać tylko przed startem." });
-        return;
-      }
       const body = await readJson(req);
       const name = typeof body.name === "string" ? body.name.trim() : "";
       if (!validatePlayerName(name)) {

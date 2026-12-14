@@ -247,11 +247,6 @@ test("seven-team league advances the top four to semifinals", async t => {
     }, { method: "POST", headers: { Cookie: cookie } });
     assert.equal(response.status, 201);
   }
-  const substituteName = "LeagueSubstitute";
-  const addSubstitute = await jsonRequest(`${baseUrl}/api/admin/players`, { name: substituteName }, {
-    method: "POST", headers: { Cookie: cookie }
-  });
-  assert.equal(addSubstitute.status, 201);
   const start = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournament.id}/start`, {}, {
     method: "POST", headers: { Cookie: cookie }
   });
@@ -260,6 +255,13 @@ test("seven-team league advances the top four to semifinals", async t => {
   assert.equal(started.groups.length, 1);
   assert.equal(started.groups[0].matches.length, 0);
   assert.equal(started.rounds.length, 0);
+  const substituteName = "LeagueSubstitute";
+  const addSubstitute = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournament.id}/players`, {
+    name: substituteName
+  }, { method: "POST", headers: { Cookie: cookie } });
+  assert.equal(addSubstitute.status, 201);
+  const substituteTournament = (await addSubstitute.json()).tournament;
+  assert.equal(substituteTournament.tournamentPlayers.includes(substituteName), true);
 
   const teamNames = started.teams.map(team => team.name);
   const leaguePairs = teamNames.flatMap((teamA, teamIndex) =>

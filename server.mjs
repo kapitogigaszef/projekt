@@ -408,14 +408,10 @@ function validTournamentRoster(roster, tournament, players, teamIndex = -1) {
   return roster.every(name => !otherPlayers.includes(name));
 }
 
-function validTournamentStats(stats, tournament, match) {
-  const teamA = tournament.teams.find(team => team.name === match.teamA);
-  const teamB = tournament.teams.find(team => team.name === match.teamB);
-  const roster = [
-    ...(Array.isArray(match.rosters?.a) ? match.rosters.a : teamA?.players || []),
-    ...(Array.isArray(match.rosters?.b) ? match.rosters.b : teamB?.players || [])
-  ];
-  if (roster.length !== 10 || new Set(roster).size !== 10) return false;
+function validTournamentStats(stats, tournament, rosters, players) {
+  const roster = [...rosters.a, ...rosters.b];
+  const availablePlayers = new Set([...players, ...(tournament.tournamentPlayers || [])]);
+  if (roster.length !== 10 || new Set(roster).size !== 10 || roster.some(name => !availablePlayers.has(name))) return false;
   return roster.every(name => {
     if (!Array.isArray(stats?.[name]) || stats[name].length !== 5) return false;
     const [kills, deaths, assists, adr, headshots] = stats[name].map(Number);
@@ -1092,6 +1088,14 @@ export async function createAppServer({
         return;
       }
       const body = await readJson(req);
+      const teamA = tournament.teams.find(team => team.name === match.teamA);
+      const teamB = tournament.teams.find(team => team.name === match.teamB);
+      const rosters = body.rosters ?? {
+        a: match.rosters?.a || teamA.players,
+        b: match.rosters?.b || teamB.players
+      };
+      const validRosters = Array.isArray(rosters?.a) && rosters.a.length === 5 &&
+        Array.isArray(rosters?.b) && rosters.b.length === 5;
       const bo3Match = isBo3TournamentMatch(tournament, match);
       const mapResults = normalizeBo3MapResults(body.mapResults || []);
       const scoreA = Number(body.scoreA);
@@ -1107,7 +1111,8 @@ export async function createAppServer({
             : validNumber(scoreA, 2) && validNumber(scoreB, 2) &&
               Math.max(scoreA, scoreB) === 2 && scoreA !== scoreB && state.maps.includes(body.map))
         : validNumber(scoreA, 99) && validNumber(scoreB, 99) && scoreA !== scoreB;
-      if ((!bo3Match && !state.maps.includes(body.map)) || !scoreIsValid || !validTournamentStats(body.stats, tournament, match)) {
+      if ((!bo3Match && !state.maps.includes(body.map)) || !scoreIsValid || !validRosters ||
+          !validTournamentStats(body.stats, tournament, rosters, state.players)) {
         json(res, 400, { error: bo3Match
           ? "W bo3 wybierz mapy serii i wpisz poprawny wynik serii 2:0 lub 2:1."
           : "Wybierz mapę, prawidłowy wynik bez remisu i statystyki wszystkich zawodników." });
@@ -1117,10 +1122,7 @@ export async function createAppServer({
       match.scoreB = bo3Match ? derivedScoreB : scoreB;
       match.map = bo3Match ? validatedMapResults[0]?.map || body.map : body.map;
       match.mapResults = bo3Match ? validatedMapResults : undefined;
-      match.rosters ||= {
-        a: [...(tournament.teams.find(team => team.name === match.teamA)?.players || [])],
-        b: [...(tournament.teams.find(team => team.name === match.teamB)?.players || [])]
-      };
+      match.rosters = { a: [...rosters.a], b: [...rosters.b] };
       match.stats = Object.fromEntries(tournament.teams
         .flatMap(team => {
           const roster = team.name === match.teamA

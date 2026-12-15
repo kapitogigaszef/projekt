@@ -924,6 +924,8 @@
     .tournament-entry-row > strong { overflow: hidden; color: #dce2ec; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
     .tournament-entry-head > strong, .tournament-entry-head > span { color: #91a0b6; font-size: 9px; font-weight: 800; }
     .tournament-entry-row > label { min-width: 0; }
+    .tournament-standin-field select { width: 100%; min-width: 0; height: 32px; border: 1px solid #384153; border-radius: 4px; padding: 4px 6px; background: #0d1016; color: var(--text); font-size: 10px; }
+    .tournament-standin-field select:focus { border-color: #bd7629; outline: 0; }
     .tournament-entry-row input { width: 100%; height: 32px; border: 1px solid #384153; border-radius: 4px; padding: 4px 7px; background: #0d1016; color: var(--text); font-size: 12px; text-align: center; }
     .tournament-entry-row input:focus { border-color: #bd7629; outline: 0; }
     .tournament-map-field { display: grid; gap: 4px; margin-top: 9px; color: #aeb9ca; font-size: 9px; font-weight: 700; }
@@ -1923,12 +1925,27 @@
         a: Array.isArray(match.rosters?.a) ? match.rosters.a : teamA.players,
         b: Array.isArray(match.rosters?.b) ? match.rosters.b : teamB.players
       };
+      const rosterCandidates = [...new Set([
+        ...registeredPlayers, ...(tournament.tournamentPlayers || []), ...rosters.a, ...rosters.b
+      ])].sort((a, b) => a.localeCompare(b));
       const isBo3 = tournament.format !== "single_elimination" && tournament.rounds.length > 1 && (roundIndex === 0 || roundIndex === tournament.rounds.length - 1);
       const metrics = [["kills", "K", 1000, 1, 0], ["deaths", "D", 1000, 1, 1], ["assists", "A", 1000, 1, 2], ["adr", "ADR", 10000, 0.1, 3], ["headshots", "HS%", 100, 1, 4]];
-      const teamTables = [teamA, teamB].map((team, sideIndex) => `<section class="tournament-entry-team"><header><span>DRUŻYNA ${sideIndex ? "B" : "A"}</span><h3>${team.name}</h3></header><div class="tournament-entry-table"><div class="tournament-entry-row tournament-entry-head"><strong>Zawodnik</strong>${metrics.map(([, label]) => `<span>${label}</span>`).join("")}</div>${rosters[sideIndex ? "b" : "a"].map(name => {
-        const savedStats = match.stats?.[name] || [];
-        return `<div class="tournament-entry-row"><strong>${name}</strong>${metrics.map(([metric, label, max, step, statIndex]) => `<label><span class="visually-hidden">${label}</span><input aria-label="${name} ${label}" name="stats.${name}.${metric}" type="number" min="0" max="${max}" step="${step}" value="${savedStats[statIndex] ?? (metric === "adr" ? 75 : metric === "headshots" ? 40 : 0)}" required></label>`).join("")}</div>`;
-      }).join("")}</div></section>`).join("");
+      const teamTables = [teamA, teamB].map((team, sideIndex) => {
+        const side = sideIndex ? "b" : "a";
+        const roster = rosters[side];
+        const slots = roster.map((name, slotIndex) => {
+          const usedByOthers = new Set([
+            ...rosters.a.filter((_, index) => side !== "a" || index !== slotIndex),
+            ...rosters.b.filter((_, index) => side !== "b" || index !== slotIndex)
+          ]);
+          const savedStats = match.stats?.[name] || [];
+          const options = rosterCandidates.map(candidate =>
+            `<option value="${candidate}" ${candidate === name ? "selected" : ""} ${candidate !== name && usedByOthers.has(candidate) ? "disabled" : ""}>${candidate}</option>`
+          ).join("");
+          return `<div class="tournament-entry-row"><label class="tournament-standin-field"><span class="visually-hidden">Zawodnik meczu ${slotIndex + 1}; wybierz stand-ina</span><select name="roster.${side}.${slotIndex}" data-tournament-roster-slot aria-label="Zawodnik meczu ${slotIndex + 1}; wybierz stand-ina">${options}</select></label>${metrics.map(([metric, label, max, step, statIndex]) => `<label><span class="visually-hidden">${label}</span><input aria-label="${name} ${label}" name="stats.${side}.${slotIndex}.${metric}" type="number" min="0" max="${max}" step="${step}" value="${savedStats[statIndex] ?? (metric === "adr" ? 75 : metric === "headshots" ? 40 : 0)}" required></label>`).join("")}</div>`;
+        }).join("");
+        return `<section class="tournament-entry-team"><header><span>DRUŻYNA ${sideIndex ? "B" : "A"}</span><h3>${team.name}</h3></header><div class="tournament-entry-table"><div class="tournament-entry-row tournament-entry-head"><strong>Zawodnik / stand-in</strong>${metrics.map(([, label]) => `<span>${label}</span>`).join("")}</div>${slots}</div></section>`;
+      }).join("");
       const mapOptions = `<option value="" disabled ${match.map ? "" : "selected"}>Wybierz mapę</option>${availableMaps.map(map => `<option value="${map}" ${match.map === map ? "selected" : ""}>${map}</option>`).join("")}`;
       const mapRows = Array.from({ length: 3 }, (_, index) => {
         const record = Array.isArray(match.mapResults) ? match.mapResults[index] : null;
@@ -2583,12 +2600,16 @@
             : tournament.rounds[Number(round)][Number(matchIndex)];
           const teamA = tournament.teams.find(team => team.name === match.teamA);
           const teamB = tournament.teams.find(team => team.name === match.teamB);
-          const rosterA = Array.isArray(match.rosters?.a) ? match.rosters.a : teamA.players;
-          const rosterB = Array.isArray(match.rosters?.b) ? match.rosters.b : teamB.players;
-          const stats = Object.fromEntries([...rosterA, ...rosterB].map(name => [
-            name,
-            ["kills", "deaths", "assists", "adr", "headshots"].map(metric => Number(values.get(`stats.${name}.${metric}`)))
-          ]));
+          const rosters = {
+            a: Array.from({ length: 5 }, (_, slot) => values.get(`roster.a.${slot}`) || (match.rosters?.a || teamA.players)[slot]),
+            b: Array.from({ length: 5 }, (_, slot) => values.get(`roster.b.${slot}`) || (match.rosters?.b || teamB.players)[slot])
+          };
+          const stats = Object.fromEntries(["a", "b"].flatMap(side =>
+            rosters[side].map((name, slot) => [
+              name,
+              ["kills", "deaths", "assists", "adr", "headshots"].map(metric => Number(values.get(`stats.${side}.${slot}.${metric}`)))
+            ])
+          ));
           const bo3MapResults = Array.from({ length: 3 }, (_, index) => {
             const map = values.get(`mapResults.${index}.map`);
             const scoreA = Number(values.get(`mapResults.${index}.scoreA`));
@@ -2606,6 +2627,7 @@
               map: values.get("map"),
               scoreA: Number(values.get("scoreA")),
               scoreB: Number(values.get("scoreB")),
+              rosters,
               mapResults: bo3MapResults.length ? bo3MapResults : undefined,
               stats
             })
@@ -2791,6 +2813,26 @@
       if (mapSelect && mapSelect.value !== "__add_map__") mapSelect.dataset.currentMap = mapSelect.value;
     });
     document.addEventListener("change", async event => {
+      const tournamentRosterSelect = event.target.closest("[data-tournament-roster-slot]");
+      if (tournamentRosterSelect) {
+        const rosterSelects = [...tournamentRosterSelect.form.querySelectorAll("[data-tournament-roster-slot]")];
+        const row = tournamentRosterSelect.closest(".tournament-entry-row");
+        const metrics = { kills: "K", deaths: "D", assists: "A", adr: "ADR", headshots: "HS%" };
+        for (const input of row.querySelectorAll('input[name^="stats."]')) {
+          const metric = input.name.split(".").at(-1);
+          input.value = metric === "adr" ? 75 : metric === "headshots" ? 40 : 0;
+          input.setAttribute("aria-label", `${tournamentRosterSelect.value} ${metrics[metric]}`);
+        }
+        for (const select of rosterSelects) {
+          const usedByOthers = new Set(rosterSelects
+            .filter(other => other !== select)
+            .map(other => other.value));
+          for (const option of select.options) {
+            option.disabled = option.value !== select.value && usedByOthers.has(option.value);
+          }
+        }
+        return;
+      }
       const compareSelect = event.target.closest("#compare-opponent");
       if (compareSelect) renderPlayerComparison(compareSelect.value);
       const tierSelect = event.target.closest("[data-player-tier]");

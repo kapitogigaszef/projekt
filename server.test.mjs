@@ -262,6 +262,11 @@ test("seven-team league advances the top four to semifinals", async t => {
   assert.equal(addSubstitute.status, 201);
   const substituteTournament = (await addSubstitute.json()).tournament;
   assert.equal(substituteTournament.tournamentPlayers.includes(substituteName), true);
+  const matchStandinName = "LeagueMatchStandin";
+  const addMatchStandin = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournament.id}/players`, {
+    name: matchStandinName
+  }, { method: "POST", headers: { Cookie: cookie } });
+  assert.equal(addMatchStandin.status, 201);
 
   const teamNames = started.teams.map(team => team.name);
   const leaguePairs = teamNames.flatMap((teamA, teamIndex) =>
@@ -279,14 +284,27 @@ test("seven-team league advances the top four to semifinals", async t => {
     const match = leagueTournament.groups[0].matches[index];
     const teamA = started.teams.find(team => team.name === match.teamA);
     const teamB = started.teams.find(team => team.name === match.teamB);
-    const stats = Object.fromEntries([...teamA.players, ...teamB.players].map((name, playerIndex) => [name, [10 + playerIndex, 8, 2, 75, 40]]));
+    const rosterA = index === 0 ? [matchStandinName, ...teamA.players.slice(1)] : teamA.players;
+    const rosters = { a: rosterA, b: teamB.players };
+    const stats = Object.fromEntries([...rosterA, ...teamB.players].map((name, playerIndex) => [name, [10 + playerIndex, 8, 2, 75, 40]]));
     const scoreA = index < 12 ? 13 : 8;
     const scoreB = index < 12 ? 8 : 13;
     const result = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournament.id}/groups/0/matches/${index}`, {
-      map: "Mirage", scoreA, scoreB, stats
+      map: "Mirage", scoreA, scoreB, stats, rosters
     }, { method: "PUT", headers: { Cookie: cookie } });
     assert.equal(result.status, 200);
     if (index === 0) {
+      const playedWithStandin = (await result.json()).tournament.groups[0].matches[0];
+      assert.deepEqual(playedWithStandin.rosters.a, rosterA);
+      assert.equal(matchStandinName in playedWithStandin.stats, true);
+      assert.equal(teamA.players[0] in playedWithStandin.stats, false);
+
+      const duplicateLineup = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournament.id}/groups/0/matches/0`, {
+        map: "Mirage", scoreA, scoreB, stats,
+        rosters: { a: rosterA, b: [rosterA[0], ...teamB.players.slice(1)] }
+      }, { method: "PUT", headers: { Cookie: cookie } });
+      assert.equal(duplicateLineup.status, 400);
+
       const originalRoster = [...teamA.players];
       const updatedRoster = [...originalRoster.slice(1), substituteName];
       const editRoster = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournament.id}/teams/0`, {
@@ -295,14 +313,14 @@ test("seven-team league advances the top four to semifinals", async t => {
       assert.equal(editRoster.status, 200);
       const updatedTournament = (await editRoster.json()).tournament;
       assert.deepEqual(updatedTournament.teams[0].players, updatedRoster);
-      assert.deepEqual(updatedTournament.groups[0].matches[0].rosters.a, originalRoster);
-      assert.equal(updatedTournament.groups[0].matches[0].stats[originalRoster[0]][0], 10);
+      assert.deepEqual(updatedTournament.groups[0].matches[0].rosters.a, rosterA);
+      assert.equal(updatedTournament.groups[0].matches[0].stats[matchStandinName][0], 10);
 
       const editPlayedMatch = await jsonRequest(`${baseUrl}/api/admin/tournaments/${tournament.id}/groups/0/matches/0`, {
-        map: "Mirage", scoreA, scoreB, stats
+        map: "Mirage", scoreA, scoreB, stats, rosters
       }, { method: "PUT", headers: { Cookie: cookie } });
       assert.equal(editPlayedMatch.status, 200);
-      assert.deepEqual((await editPlayedMatch.json()).tournament.groups[0].matches[0].rosters.a, originalRoster);
+      assert.deepEqual((await editPlayedMatch.json()).tournament.groups[0].matches[0].rosters.a, rosterA);
       started.teams[0].players = updatedRoster;
     }
   }
